@@ -7,6 +7,14 @@ on:
   release:
     types:
       - published
+  # Stable publish of an existing release tag. A release published with GITHUB_TOKEN (for example by
+  # release-publish-scheduled.yml) does not fire the release event, so that workflow dispatches this one.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable release tag to publish, vX.Y.Z
+        required: true
+        type: string
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -16,12 +24,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: npm-publish-${{ github.event_name }}-${{ github.ref || github.event.release.tag_name || github.run_id }}
+  group: npm-publish-${{ github.event_name }}-${{ inputs.tag || github.ref || github.event.release.tag_name || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   publish-dev:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -184,14 +192,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish-release:
-    if: github.event_name == 'release' && github.event.action == 'published' && !github.event.release.prerelease && !github.event.release.draft
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && github.event.action == 'published' && !github.event.release.prerelease && !github.event.release.draft)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -218,7 +226,7 @@ jobs:
       - name: Verify release tag matches package version
         id: version
         env:
-          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_TAG_NAME: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           version="$(pnpm run --silent publish:verify-release "$RELEASE_TAG_NAME")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -328,8 +336,8 @@ jobs:
         env:
           RESOLVED_VERSION: ${{ steps.version.outputs.version || 'n/a' }}
           JOB_STATUS: ${{ job.status }}
-          RELEASE_URL: ${{ github.event.release.html_url }}
-          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url || format('{0}/{1}/releases/tag/{2}', github.server_url, github.repository, inputs.tag) }}
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag }}
           PUBLISH_RESULT: ${{ steps.publish.outputs.result || '' }}
         run: |
           {
