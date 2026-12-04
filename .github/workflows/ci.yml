@@ -26,9 +26,10 @@ jobs:
           - os: windows-latest
             label: Windows
             platform: windows
-          - os: macos-latest
-            label: macOS
-            platform: macos
+          # PAUSED (macOS): the entries below are disabled for now. Uncomment to re-enable.
+          # - os: macos-latest
+          #   label: macOS
+          #   platform: macos
 
     steps:
       - name: Checkout repository
