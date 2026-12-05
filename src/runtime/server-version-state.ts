@@ -1,14 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import {
-  loadRuntimeManifest,
-  type LoadedRuntimeManifest
-} from "./runtime-manifest.js"
-import {
-  getServerSharedDataRoot,
-  resolveRuntimePaths,
-  type ResolvedRuntimePaths
-} from "./runtime-paths.js"
+import { loadRuntimeManifest, type LoadedRuntimeManifest } from "./runtime-manifest.js"
+import { getServerSharedDataRoot, resolveRuntimePaths, type ResolvedRuntimePaths } from "./runtime-paths.js"
 import type { ManagedServerSourceKind } from "./server-manager.js"
 
 const MANAGED_SERVER_STATE_FILE = "versions-state.json"
@@ -47,17 +40,19 @@ export interface ManagedServerVersionStateContext {
   statePath: string
 }
 
-export async function resolveManagedServerVersionStateContext(options: {
-  manifestPath?: string
-  runtimeRoot?: string
-} = {}): Promise<ManagedServerVersionStateContext> {
+export async function resolveManagedServerVersionStateContext(
+  options: {
+    manifestPath?: string
+    runtimeRoot?: string
+  } = {},
+): Promise<ManagedServerVersionStateContext> {
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = resolveRuntimePaths(manifest, { runtimeRoot: options.runtimeRoot })
 
   return {
     manifest,
     paths,
-    statePath: getManagedServerVersionStatePath(paths)
+    statePath: getManagedServerVersionStatePath(paths),
   }
 }
 
@@ -69,13 +64,11 @@ export function createInitialManagedServerVersionState(): ManagedServerVersionSt
   return {
     schemaVersion: 1,
     activeVersion: null,
-    versions: {}
+    versions: {},
   }
 }
 
-export async function readManagedServerVersionState(
-  statePath: string
-): Promise<ManagedServerVersionState> {
+export async function readManagedServerVersionState(statePath: string): Promise<ManagedServerVersionState> {
   try {
     const parsed = JSON.parse(await readFile(statePath, "utf8")) as unknown
     return validateManagedServerVersionState(parsed, statePath)
@@ -88,17 +81,11 @@ export async function readManagedServerVersionState(
       throw error
     }
 
-    throw new ManagedServerVersionStateError(
-      `Failed to read managed server version state: ${statePath}`,
-      error instanceof Error ? { cause: error } : undefined
-    )
+    throw new ManagedServerVersionStateError(`Failed to read managed server version state: ${statePath}`, error instanceof Error ? { cause: error } : undefined)
   }
 }
 
-export async function writeManagedServerVersionState(
-  statePath: string,
-  state: ManagedServerVersionState
-): Promise<void> {
+export async function writeManagedServerVersionState(statePath: string, state: ManagedServerVersionState): Promise<void> {
   await mkdir(dirname(statePath), { recursive: true })
   await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8")
 }
@@ -108,7 +95,7 @@ export async function registerManagedServerVersion(
   version: ManagedServerInstalledVersion,
   options: {
     activate?: boolean
-  } = {}
+  } = {},
 ): Promise<ManagedServerVersionState> {
   const state = await readManagedServerVersionState(statePath)
   const nextState: ManagedServerVersionState = {
@@ -116,50 +103,38 @@ export async function registerManagedServerVersion(
     activeVersion: options.activate === false ? state.activeVersion : version.version,
     versions: {
       ...state.versions,
-      [version.version]: version
-    }
+      [version.version]: version,
+    },
   }
 
   await writeManagedServerVersionState(statePath, nextState)
   return nextState
 }
 
-export async function setActiveManagedServerVersion(
-  statePath: string,
-  version: string
-): Promise<ManagedServerVersionState> {
+export async function setActiveManagedServerVersion(statePath: string, version: string): Promise<ManagedServerVersionState> {
   const state = await readManagedServerVersionState(statePath)
   if (!state.versions[version]) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version ${version} is not installed.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version ${version} is not installed.`)
   }
 
   const nextState: ManagedServerVersionState = {
     ...state,
     activeVersion: version,
-    versions: { ...state.versions }
+    versions: { ...state.versions },
   }
 
   await writeManagedServerVersionState(statePath, nextState)
   return nextState
 }
 
-export async function removeManagedServerVersion(
-  statePath: string,
-  version: string
-): Promise<ManagedServerVersionState> {
+export async function removeManagedServerVersion(statePath: string, version: string): Promise<ManagedServerVersionState> {
   const state = await readManagedServerVersionState(statePath)
   if (!state.versions[version]) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version ${version} is not installed.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version ${version} is not installed.`)
   }
 
   if (state.activeVersion === version) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version ${version} is currently active and cannot be removed.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version ${version} is currently active and cannot be removed.`)
   }
 
   const nextVersions = { ...state.versions }
@@ -167,60 +142,45 @@ export async function removeManagedServerVersion(
 
   const nextState: ManagedServerVersionState = {
     ...state,
-    versions: nextVersions
+    versions: nextVersions,
   }
 
   await writeManagedServerVersionState(statePath, nextState)
   return nextState
 }
 
-export async function listManagedServerVersions(
-  statePath: string
-): Promise<ManagedServerVersionSummary[]> {
+export async function listManagedServerVersions(statePath: string): Promise<ManagedServerVersionSummary[]> {
   const state = await readManagedServerVersionState(statePath)
 
   return Object.values(state.versions)
     .sort((left, right) => right.version.localeCompare(left.version, undefined, { numeric: true }))
     .map((entry) => ({
       ...entry,
-      active: state.activeVersion === entry.version
+      active: state.activeVersion === entry.version,
     }))
 }
 
-function validateManagedServerVersionState(
-  value: unknown,
-  statePath: string
-): ManagedServerVersionState {
+function validateManagedServerVersionState(value: unknown, statePath: string): ManagedServerVersionState {
   if (!isRecord(value)) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version state must be a JSON object: ${statePath}`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version state must be a JSON object: ${statePath}`)
   }
 
   if (value.schemaVersion !== 1) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version state ${statePath} has unsupported schemaVersion ${String(value.schemaVersion)}.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version state ${statePath} has unsupported schemaVersion ${String(value.schemaVersion)}.`)
   }
 
   if (!(typeof value.activeVersion === "string" || value.activeVersion === null)) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version state ${statePath} has invalid activeVersion.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version state ${statePath} has invalid activeVersion.`)
   }
 
   if (!isRecord(value.versions)) {
-    throw new ManagedServerVersionStateError(
-      `Managed server version state ${statePath} is missing versions.`
-    )
+    throw new ManagedServerVersionStateError(`Managed server version state ${statePath} is missing versions.`)
   }
 
   const versions: Record<string, ManagedServerInstalledVersion> = {}
   for (const [version, entry] of Object.entries(value.versions)) {
     if (!isRecord(entry)) {
-      throw new ManagedServerVersionStateError(
-        `Managed server version ${version} in ${statePath} must be a JSON object.`
-      )
+      throw new ManagedServerVersionStateError(`Managed server version ${version} in ${statePath} must be a JSON object.`)
     }
 
     if (
@@ -232,9 +192,7 @@ function validateManagedServerVersionState(
       typeof entry.source.locator !== "string" ||
       typeof entry.source.assetName !== "string"
     ) {
-      throw new ManagedServerVersionStateError(
-        `Managed server version ${version} in ${statePath} is invalid.`
-      )
+      throw new ManagedServerVersionStateError(`Managed server version ${version} in ${statePath} is invalid.`)
     }
 
     versions[version] = {
@@ -244,15 +202,15 @@ function validateManagedServerVersionState(
       source: {
         kind: entry.source.kind,
         locator: entry.source.locator,
-        assetName: entry.source.assetName
-      }
+        assetName: entry.source.assetName,
+      },
     }
   }
 
   return {
     schemaVersion: 1,
     activeVersion: value.activeVersion,
-    versions
+    versions,
   }
 }
 
@@ -261,11 +219,5 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isManagedServerSourceKind(value: unknown): value is ManagedServerSourceKind {
-  return (
-    value === "github-release" ||
-    value === "http-index" ||
-    value === "direct-url" ||
-    value === "local-archive" ||
-    value === "local-folder"
-  )
+  return value === "github-release" || value === "http-index" || value === "direct-url" || value === "local-archive" || value === "local-folder"
 }

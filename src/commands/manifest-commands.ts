@@ -6,7 +6,7 @@ import {
   RuntimeManifestMutationError,
   updateRuntimeManifest,
   type RuntimeManifestNpmPackageUpdate,
-  type RuntimeManifestPathUpdates
+  type RuntimeManifestPathUpdates,
 } from "../runtime/manifest-manager.js"
 
 interface ManifestCommandOptions {
@@ -22,9 +22,7 @@ interface ManifestCommandOptions {
 }
 
 export function registerManifestCommands(program: Command): void {
-  const manifest = program
-    .command("manifest")
-    .description("initialize and update managed runtime manifest files")
+  const manifest = program.command("manifest").description("initialize and update managed runtime manifest files")
 
   manifest
     .command("get [path]")
@@ -34,11 +32,7 @@ export function registerManifestCommands(program: Command): void {
     .action(async (path: string | undefined, options: ManifestCommandOptions, command: Command) => {
       try {
         const result = await readRuntimeManifestSummary(path)
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderRuntimeManifestSummaryText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderRuntimeManifestSummaryText(result)}\n`)
       } catch (error) {
         command.error(formatManifestError(error), { exitCode: 1 })
       }
@@ -49,28 +43,11 @@ export function registerManifestCommands(program: Command): void {
     .description("generate a new runtime manifest from Hagiscript's packaged default")
     .option("--runtime-root <path>", "set paths.runtimeRoot in the generated manifest")
     .option("--runtime-home <path>", "set paths.runtimeHome in the generated manifest")
-    .option(
-      "--runtime-data-root <path>",
-      "set paths.runtimeDataRoot in the generated manifest"
-    )
-    .option(
-      "--server-program-root <path>",
-      "set paths.serverProgramRoot in the generated manifest"
-    )
-    .option(
-      "--server-data-root <path>",
-      "set paths.serverDataRoot in the generated manifest"
-    )
-    .option(
-      "--npm-package-version <package=version>",
-      "set npmSync.packages entries in the generated manifest",
-      collectValues,
-      []
-    )
-    .option(
-      "--server-active-version <version>",
-      "set the default server version preferred by server install"
-    )
+    .option("--runtime-data-root <path>", "set paths.runtimeDataRoot in the generated manifest")
+    .option("--server-program-root <path>", "set paths.serverProgramRoot in the generated manifest")
+    .option("--server-data-root <path>", "set paths.serverDataRoot in the generated manifest")
+    .option("--npm-package-version <package=version>", "set npmSync.packages entries in the generated manifest", collectValues, [])
+    .option("--server-active-version <version>", "set the default server version preferred by server install")
     .option("--force", "overwrite the output manifest if it already exists")
     .action(async (path: string | undefined, options: ManifestCommandOptions, command: Command) => {
       try {
@@ -78,11 +55,8 @@ export function registerManifestCommands(program: Command): void {
           manifestPath: path ?? "hagiscript.manifest.yaml",
           pathUpdates: buildPathUpdates(options),
           npmPackageUpdates: buildNpmPackageUpdates(options),
-          serverActiveVersion: validateOptionalString(
-            options.serverActiveVersion,
-            "--server-active-version"
-          ),
-          force: options.force ?? false
+          serverActiveVersion: validateOptionalString(options.serverActiveVersion, "--server-active-version"),
+          force: options.force ?? false,
         })
 
         process.stdout.write(`${renderManifestMutationText("initialized", result)}\n`)
@@ -99,26 +73,15 @@ export function registerManifestCommands(program: Command): void {
     .option("--runtime-data-root <path>", "set paths.runtimeDataRoot")
     .option("--server-program-root <path>", "set paths.serverProgramRoot")
     .option("--server-data-root <path>", "set paths.serverDataRoot")
-    .option(
-      "--npm-package-version <package=version>",
-      "set npmSync.packages entries",
-      collectValues,
-      []
-    )
-    .option(
-      "--server-active-version <version>",
-      "set the default server version preferred by server install"
-    )
+    .option("--npm-package-version <package=version>", "set npmSync.packages entries", collectValues, [])
+    .option("--server-active-version <version>", "set the default server version preferred by server install")
     .action(async (path: string, options: ManifestCommandOptions, command: Command) => {
       try {
         const result = await updateRuntimeManifest({
           manifestPath: validateRequiredPath(path, "<path>"),
           pathUpdates: buildPathUpdates(options),
           npmPackageUpdates: buildNpmPackageUpdates(options),
-          serverActiveVersion: validateOptionalString(
-            options.serverActiveVersion,
-            "--server-active-version"
-          )
+          serverActiveVersion: validateOptionalString(options.serverActiveVersion, "--server-active-version"),
         })
 
         process.stdout.write(`${renderManifestMutationText("updated", result)}\n`)
@@ -132,21 +95,13 @@ function buildPathUpdates(options: ManifestCommandOptions): RuntimeManifestPathU
   return {
     runtimeRoot: validateOptionalString(options.runtimeRoot, "--runtime-root"),
     runtimeHome: validateOptionalString(options.runtimeHome, "--runtime-home"),
-    runtimeDataRoot: validateOptionalString(
-      options.runtimeDataRoot,
-      "--runtime-data-root"
-    ),
-    serverProgramRoot: validateOptionalString(
-      options.serverProgramRoot,
-      "--server-program-root"
-    ),
-    serverDataRoot: validateOptionalString(options.serverDataRoot, "--server-data-root")
+    runtimeDataRoot: validateOptionalString(options.runtimeDataRoot, "--runtime-data-root"),
+    serverProgramRoot: validateOptionalString(options.serverProgramRoot, "--server-program-root"),
+    serverDataRoot: validateOptionalString(options.serverDataRoot, "--server-data-root"),
   }
 }
 
-function buildNpmPackageUpdates(
-  options: ManifestCommandOptions
-): RuntimeManifestNpmPackageUpdate[] {
+function buildNpmPackageUpdates(options: ManifestCommandOptions): RuntimeManifestNpmPackageUpdate[] {
   return (options.npmPackageVersion ?? []).map(parseNpmPackageVersionSpec)
 }
 
@@ -154,23 +109,19 @@ function parseNpmPackageVersionSpec(value: string): RuntimeManifestNpmPackageUpd
   const trimmed = value.trim()
   const separatorIndex = trimmed.lastIndexOf("=")
   if (separatorIndex <= 0 || separatorIndex === trimmed.length - 1) {
-    throw new InvalidArgumentError(
-      "--npm-package-version must use the form <package=version>."
-    )
+    throw new InvalidArgumentError("--npm-package-version must use the form <package=version>.")
   }
 
   const packageName = trimmed.slice(0, separatorIndex).trim()
   const version = trimmed.slice(separatorIndex + 1).trim()
   if (!packageName || !version) {
-    throw new InvalidArgumentError(
-      "--npm-package-version must use the form <package=version>."
-    )
+    throw new InvalidArgumentError("--npm-package-version must use the form <package=version>.")
   }
 
   return {
     packageName,
     version,
-    target: version
+    target: version,
   }
 }
 
@@ -187,10 +138,7 @@ function validateRequiredPath(value: string, optionName: string): string {
   return normalized
 }
 
-function validateOptionalString(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validateOptionalString(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -203,14 +151,8 @@ function validateOptionalString(
   return normalized
 }
 
-function renderManifestMutationText(
-  action: "initialized" | "updated",
-  result: { manifestPath: string; changedFields: string[] }
-): string {
-  const lines = [
-    `Manifest ${action}: ${result.manifestPath}`,
-    `Changed fields: ${result.changedFields.length > 0 ? result.changedFields.join(", ") : "(default template)"}`
-  ]
+function renderManifestMutationText(action: "initialized" | "updated", result: { manifestPath: string; changedFields: string[] }): string {
+  const lines = [`Manifest ${action}: ${result.manifestPath}`, `Changed fields: ${result.changedFields.length > 0 ? result.changedFields.join(", ") : "(default template)"}`]
 
   return lines.join("\n")
 }

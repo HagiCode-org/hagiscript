@@ -3,19 +3,9 @@ import { basename, dirname, extname } from "node:path"
 import process from "node:process"
 import { CommandExecutionError, runCommand, type CommandRunner } from "./command-launch.js"
 import { getRuntimeExecutablePaths } from "./node-verify.js"
-import type {
-  LoadedRuntimeManifest,
-  RuntimeComponentDefinition,
-  RuntimeLifecyclePhase,
-  RuntimeReleasedServiceDefinition
-} from "./runtime-manifest.js"
+import type { LoadedRuntimeManifest, RuntimeComponentDefinition, RuntimeLifecyclePhase, RuntimeReleasedServiceDefinition } from "./runtime-manifest.js"
 import type { ResolvedRuntimePaths } from "./runtime-paths.js"
-import {
-  getComponentLogsDirectory,
-  getComponentPm2Home,
-  getComponentRuntimeDataHome,
-  resolveReleasedServicePath
-} from "./runtime-paths.js"
+import { getComponentLogsDirectory, getComponentPm2Home, getComponentRuntimeDataHome, resolveReleasedServicePath } from "./runtime-paths.js"
 
 export interface RuntimeScriptExecutionContext {
   component: RuntimeComponentDefinition
@@ -36,15 +26,7 @@ export interface RuntimeScriptExecutionContext {
 }
 
 export interface ManagedRuntimeEnvironmentContext {
-  component: Pick<
-    RuntimeComponentDefinition,
-    | "name"
-    | "type"
-    | "version"
-    | "runtimeDataDir"
-    | "releasedService"
-    | "bundledInstallMode"
-  >
+  component: Pick<RuntimeComponentDefinition, "name" | "type" | "version" | "runtimeDataDir" | "releasedService" | "bundledInstallMode">
   manifest: Pick<LoadedRuntimeManifest, "manifestDir">
   paths: ResolvedRuntimePaths
   componentRoot: string
@@ -71,10 +53,7 @@ export interface RuntimeScriptExecutionResult {
   stderr: string
 }
 
-export async function executeRuntimeScript(
-  scriptPath: string,
-  context: RuntimeScriptExecutionContext
-): Promise<RuntimeScriptExecutionResult> {
+export async function executeRuntimeScript(scriptPath: string, context: RuntimeScriptExecutionContext): Promise<RuntimeScriptExecutionResult> {
   const runner = context.runner ?? runCommand
   const { command, args } = getRuntimeScriptLaunch(scriptPath)
 
@@ -82,20 +61,15 @@ export async function executeRuntimeScript(
     const result = await runner(command, args, {
       cwd: context.manifest.manifestDir,
       env: buildRuntimeScriptEnvironment(context),
-      maxBuffer: 10 * 1024 * 1024
+      maxBuffer: 10 * 1024 * 1024,
     })
 
     if (context.logFilePath) {
       await writeRuntimeLog(
         context.logFilePath,
-        [
-          `# ${context.phase}:${context.component.name}`,
-          `$ ${command} ${args.join(" ")}`,
-          result.stdout ? `stdout:\n${result.stdout}` : "",
-          result.stderr ? `stderr:\n${result.stderr}` : ""
-        ]
+        [`# ${context.phase}:${context.component.name}`, `$ ${command} ${args.join(" ")}`, result.stdout ? `stdout:\n${result.stdout}` : "", result.stderr ? `stderr:\n${result.stderr}` : ""]
           .filter(Boolean)
-          .join("\n")
+          .join("\n"),
       )
     }
 
@@ -103,15 +77,11 @@ export async function executeRuntimeScript(
       command,
       args,
       stdout: result.stdout,
-      stderr: result.stderr
+      stderr: result.stderr,
     }
   } catch (error) {
     if (context.logFilePath) {
-      const lines = [
-        `# ${context.phase}:${context.component.name}`,
-        `$ ${command} ${args.join(" ")}`,
-        error instanceof Error ? `failure:\n${error.message}` : `failure:\n${String(error)}`
-      ]
+      const lines = [`# ${context.phase}:${context.component.name}`, `$ ${command} ${args.join(" ")}`, error instanceof Error ? `failure:\n${error.message}` : `failure:\n${String(error)}`]
 
       if (error instanceof CommandExecutionError) {
         if (error.context.stdout) {
@@ -126,13 +96,7 @@ export async function executeRuntimeScript(
     }
 
     if (error instanceof CommandExecutionError) {
-      const detail = [
-        error.message,
-        error.context.stdout ? `stdout:\n${error.context.stdout}` : "",
-        error.context.stderr ? `stderr:\n${error.context.stderr}` : ""
-      ]
-        .filter(Boolean)
-        .join("\n")
+      const detail = [error.message, error.context.stdout ? `stdout:\n${error.context.stdout}` : "", error.context.stderr ? `stderr:\n${error.context.stderr}` : ""].filter(Boolean).join("\n")
 
       throw new Error(detail, { cause: error })
     }
@@ -155,85 +119,46 @@ export function getRuntimeScriptLaunch(scriptPath: string): {
   if (extension === ".mjs" || extension === ".js" || extension === ".cjs") {
     return {
       command: process.execPath,
-      args: [scriptPath]
+      args: [scriptPath],
     }
   }
 
   return {
     command: scriptPath,
-    args: []
+    args: [],
   }
 }
 
-function buildRuntimeScriptEnvironment(
-  context: RuntimeScriptExecutionContext
-): NodeJS.ProcessEnv {
+function buildRuntimeScriptEnvironment(context: RuntimeScriptExecutionContext): NodeJS.ProcessEnv {
   return buildManagedRuntimeEnvironment({
     component: context.component,
     manifest: context.manifest,
     paths: context.paths,
     componentRoot: context.componentRoot,
     componentConfigDir: context.componentConfigDir,
-    componentDataHome: getComponentRuntimeDataHome(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir
-    ),
-    componentLogsDir: getComponentLogsDirectory(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir
-    ),
-    pm2Home: getComponentPm2Home(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir,
-      context.component.pm2?.pm2Home
-    ),
+    componentDataHome: getComponentRuntimeDataHome(context.paths, context.component.name, context.component.runtimeDataDir),
+    componentLogsDir: getComponentLogsDirectory(context.paths, context.component.name, context.component.runtimeDataDir),
+    pm2Home: getComponentPm2Home(context.paths, context.component.name, context.component.runtimeDataDir, context.component.pm2?.pm2Home),
     phase: context.phase,
     purge: context.purge,
     verbose: context.verbose,
     npmRegistryMirror: context.npmRegistryMirror,
     pm2VersionOverride: context.pm2VersionOverride,
     scriptBasename: basename(scriptPathForEnv(context.component, context.phase)),
-    useManagedNodeRuntime: context.useManagedNodeRuntime
+    useManagedNodeRuntime: context.useManagedNodeRuntime,
   })
 }
 
-export function buildManagedRuntimeEnvironment(
-  context: ManagedRuntimeEnvironmentContext,
-  baseEnv: NodeJS.ProcessEnv = process.env
-): NodeJS.ProcessEnv {
+export function buildManagedRuntimeEnvironment(context: ManagedRuntimeEnvironmentContext, baseEnv: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const useManagedNodeRuntime = context.useManagedNodeRuntime !== false
-  const runtimeExecutables = useManagedNodeRuntime && context.paths.nodeRuntime
-    ? getRuntimeExecutablePaths(context.paths.nodeRuntime)
-    : null
+  const runtimeExecutables = useManagedNodeRuntime && context.paths.nodeRuntime ? getRuntimeExecutablePaths(context.paths.nodeRuntime) : null
   const bundledNpmModulesDirectory = getManagedNpmModulesDirectory(context.paths.npmPrefix)
   const managedNpmPackagesPrefix = getManagedNpmPackagesPrefix(context.paths)
   const managedNpmBinDirectory = getManagedNpmBinDirectory(managedNpmPackagesPrefix)
   const managedNpmModulesDirectory = getManagedNpmModulesDirectory(managedNpmPackagesPrefix)
-  const componentDataHome =
-    context.componentDataHome ??
-    getComponentRuntimeDataHome(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir
-    )
-  const componentLogsDir =
-    context.componentLogsDir ??
-    getComponentLogsDirectory(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir
-    )
-  const pm2Home =
-    context.pm2Home ??
-    getComponentPm2Home(
-      context.paths,
-      context.component.name,
-      context.component.runtimeDataDir,
-      undefined
-    )
+  const componentDataHome = context.componentDataHome ?? getComponentRuntimeDataHome(context.paths, context.component.name, context.component.runtimeDataDir)
+  const componentLogsDir = context.componentLogsDir ?? getComponentLogsDirectory(context.paths, context.component.name, context.component.runtimeDataDir)
+  const pm2Home = context.pm2Home ?? getComponentPm2Home(context.paths, context.component.name, context.component.runtimeDataDir, undefined)
   const includeNpmConfigPrefix = context.includeNpmConfigPrefix !== false
   const resolvedBaseEnv: NodeJS.ProcessEnv = { ...baseEnv }
 
@@ -267,10 +192,7 @@ export function buildManagedRuntimeEnvironment(
       HAGISCRIPT_RUNTIME_DOTNET_RUNTIME_DIR: context.paths.dotnetRuntime,
       HAGISCRIPT_RUNTIME_NPM_PREFIX: context.paths.npmPrefix,
       HAGISCRIPT_RUNTIME_NPM_PACKAGES_PREFIX: managedNpmPackagesPrefix,
-      NODE_PATH: prependNodePathEntries(baseEnv.NODE_PATH, [
-        managedNpmModulesDirectory,
-        bundledNpmModulesDirectory
-      ]),
+      NODE_PATH: prependNodePathEntries(baseEnv.NODE_PATH, [managedNpmModulesDirectory, bundledNpmModulesDirectory]),
       HAGICODE_AGENT_CLI_PATH: managedNpmBinDirectory,
       HAGICODE_NPM_GLOBAL_PATH: managedNpmPackagesPrefix,
       HAGICODE_NPM_GLOBAL_PREFIX: managedNpmPackagesPrefix,
@@ -279,99 +201,72 @@ export function buildManagedRuntimeEnvironment(
       ...(includeNpmConfigPrefix
         ? {
             NPM_CONFIG_PREFIX: managedNpmPackagesPrefix,
-            npm_config_prefix: managedNpmPackagesPrefix
+            npm_config_prefix: managedNpmPackagesPrefix,
           }
         : {}),
       ...buildReleasedServiceEnvironment(context.component.releasedService, context.componentRoot),
       ...(context.phase ? { HAGISCRIPT_RUNTIME_PHASE: context.phase } : {}),
-      ...(context.purge !== undefined
-        ? { HAGISCRIPT_RUNTIME_PURGE: context.purge ? "1" : "0" }
-        : {}),
-      ...(context.verbose !== undefined
-        ? { HAGISCRIPT_RUNTIME_VERBOSE: context.verbose ? "1" : "0" }
-        : {}),
+      ...(context.purge !== undefined ? { HAGISCRIPT_RUNTIME_PURGE: context.purge ? "1" : "0" } : {}),
+      ...(context.verbose !== undefined ? { HAGISCRIPT_RUNTIME_VERBOSE: context.verbose ? "1" : "0" } : {}),
       HAGISCRIPT_DOWNLOAD_CACHE: context.downloadCache === false ? "0" : "1",
-      ...(context.downloadCacheDir
-        ? { HAGISCRIPT_DOWNLOAD_CACHE_DIR: context.downloadCacheDir }
-        : {}),
-      ...(context.npmRegistryMirror
-        ? { HAGISCRIPT_RUNTIME_NPM_REGISTRY_MIRROR: context.npmRegistryMirror }
-        : {}),
-      ...(context.pm2VersionOverride
-        ? { HAGISCRIPT_RUNTIME_PM2_VERSION_OVERRIDE: context.pm2VersionOverride }
-        : {}),
-      ...(context.scriptBasename
-        ? { HAGISCRIPT_RUNTIME_SCRIPT_BASENAME: context.scriptBasename }
-        : {}),
+      ...(context.downloadCacheDir ? { HAGISCRIPT_DOWNLOAD_CACHE_DIR: context.downloadCacheDir } : {}),
+      ...(context.npmRegistryMirror ? { HAGISCRIPT_RUNTIME_NPM_REGISTRY_MIRROR: context.npmRegistryMirror } : {}),
+      ...(context.pm2VersionOverride ? { HAGISCRIPT_RUNTIME_PM2_VERSION_OVERRIDE: context.pm2VersionOverride } : {}),
+      ...(context.scriptBasename ? { HAGISCRIPT_RUNTIME_SCRIPT_BASENAME: context.scriptBasename } : {}),
       ...(runtimeExecutables
         ? {
             HAGISCRIPT_RUNTIME_NODE_RUNTIME_DIR: context.paths.nodeRuntime,
             NODE: runtimeExecutables.nodePath,
             npm_node_execpath: runtimeExecutables.nodePath,
-            npm_execpath: runtimeExecutables.npmPath
+            npm_execpath: runtimeExecutables.npmPath,
           }
-        : {})
+        : {}),
     },
     getManagedRuntimePathEntries(context.paths, {
       includeRuntimeBin: shouldIncludeManagedRuntimeBin(context.component),
-      includeManagedNodeRuntime: useManagedNodeRuntime
-    })
+      includeManagedNodeRuntime: useManagedNodeRuntime,
+    }),
   )
 }
 
-function buildReleasedServiceEnvironment(
-  releasedService: RuntimeReleasedServiceDefinition | undefined,
-  componentRoot: string
-): NodeJS.ProcessEnv {
+function buildReleasedServiceEnvironment(releasedService: RuntimeReleasedServiceDefinition | undefined, componentRoot: string): NodeJS.ProcessEnv {
   if (!releasedService) {
     return {}
   }
 
   return {
     HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_PATH: releasedService.dllPath,
-    HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_ABSOLUTE_PATH: resolveReleasedServicePath(
-      releasedService.dllPath,
-      componentRoot
-    ),
+    HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_ABSOLUTE_PATH: resolveReleasedServicePath(releasedService.dllPath, componentRoot),
     HAGISCRIPT_RUNTIME_RELEASED_SERVICE_WORKING_DIRECTORY: releasedService.workingDirectory,
-    HAGISCRIPT_RUNTIME_RELEASED_SERVICE_WORKING_DIRECTORY_ABSOLUTE_PATH:
-      resolveReleasedServicePath(releasedService.workingDirectory, componentRoot),
+    HAGISCRIPT_RUNTIME_RELEASED_SERVICE_WORKING_DIRECTORY_ABSOLUTE_PATH: resolveReleasedServicePath(releasedService.workingDirectory, componentRoot),
     ...(releasedService.configRoot
       ? {
           HAGISCRIPT_RUNTIME_RELEASED_SERVICE_CONFIG_ROOT: releasedService.configRoot,
-          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_CONFIG_ROOT_ABSOLUTE_PATH:
-            resolveReleasedServicePath(releasedService.configRoot, componentRoot)
+          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_CONFIG_ROOT_ABSOLUTE_PATH: resolveReleasedServicePath(releasedService.configRoot, componentRoot),
         }
       : {}),
     ...(releasedService.runtimeFilesDir
       ? {
-          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_RUNTIME_FILES_DIR: releasedService.runtimeFilesDir
+          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_RUNTIME_FILES_DIR: releasedService.runtimeFilesDir,
         }
       : {}),
     ...(releasedService.startScript
       ? {
           HAGISCRIPT_RUNTIME_RELEASED_SERVICE_START_SCRIPT: releasedService.startScript,
-          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_START_SCRIPT_ABSOLUTE_PATH:
-            resolveReleasedServicePath(releasedService.startScript, componentRoot)
+          HAGISCRIPT_RUNTIME_RELEASED_SERVICE_START_SCRIPT_ABSOLUTE_PATH: resolveReleasedServicePath(releasedService.startScript, componentRoot),
         }
-      : {})
+      : {}),
   }
 }
 
-export function prependPathEntries(
-  env: NodeJS.ProcessEnv,
-  pathEntries: readonly string[],
-  platform: NodeJS.Platform = process.platform
-): NodeJS.ProcessEnv {
+export function prependPathEntries(env: NodeJS.ProcessEnv, pathEntries: readonly string[], platform: NodeJS.Platform = process.platform): NodeJS.ProcessEnv {
   const pathKey = platform === "win32" ? "Path" : "PATH"
   const currentPath = getPathValue(env, platform)
   const environmentWithoutPath = stripPathKeys(env, platform)
 
   return {
     ...environmentWithoutPath,
-    [pathKey]: [...pathEntries, currentPath]
-      .filter(Boolean)
-      .join(platform === "win32" ? ";" : ":")
+    [pathKey]: [...pathEntries, currentPath].filter(Boolean).join(platform === "win32" ? ";" : ":"),
   }
 }
 
@@ -380,22 +275,18 @@ export function getManagedRuntimePathEntries(
   options: {
     includeRuntimeBin?: boolean
     includeManagedNodeRuntime?: boolean
-  } = {}
+  } = {},
 ): string[] {
-  const nodeExecutables = options.includeManagedNodeRuntime === false || !paths.nodeRuntime
-    ? null
-    : getRuntimeExecutablePaths(paths.nodeRuntime)
+  const nodeExecutables = options.includeManagedNodeRuntime === false || !paths.nodeRuntime ? null : getRuntimeExecutablePaths(paths.nodeRuntime)
   return [
     ...(nodeExecutables ? [dirname(nodeExecutables.nodePath)] : []),
     getManagedNpmBinDirectory(getManagedNpmPackagesPrefix(paths)),
     getManagedNpmBinDirectory(paths.npmPrefix),
-    ...(options.includeRuntimeBin === false ? [] : [paths.bin])
+    ...(options.includeRuntimeBin === false ? [] : [paths.bin]),
   ]
 }
 
-function shouldIncludeManagedRuntimeBin(
-  component: Pick<RuntimeComponentDefinition, "type">
-): boolean {
+function shouldIncludeManagedRuntimeBin(component: Pick<RuntimeComponentDefinition, "type">): boolean {
   return component.type !== "released-service"
 }
 
@@ -408,20 +299,12 @@ export function getManagedNpmBinDirectory(npmPrefix: string): string {
 }
 
 export function getManagedNpmModulesDirectory(npmPrefix: string): string {
-  return process.platform === "win32"
-    ? `${npmPrefix}/node_modules`
-    : `${npmPrefix}/lib/node_modules`
+  return process.platform === "win32" ? `${npmPrefix}/node_modules` : `${npmPrefix}/lib/node_modules`
 }
 
-function prependNodePathEntries(
-  currentNodePath: string | undefined,
-  pathEntries: readonly string[],
-  platform: NodeJS.Platform = process.platform
-): string {
+function prependNodePathEntries(currentNodePath: string | undefined, pathEntries: readonly string[], platform: NodeJS.Platform = process.platform): string {
   const delimiter = platform === "win32" ? ";" : ":"
-  const normalizedEntries = dedupeEntries(
-    [...pathEntries, ...(currentNodePath?.split(delimiter) ?? [])].filter(Boolean)
-  )
+  const normalizedEntries = dedupeEntries([...pathEntries, ...(currentNodePath?.split(delimiter) ?? [])].filter(Boolean))
 
   return normalizedEntries.join(delimiter)
 }
@@ -457,23 +340,15 @@ function getPathValue(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): string
   return ""
 }
 
-function stripPathKeys(
-  env: NodeJS.ProcessEnv,
-  platform: NodeJS.Platform
-): NodeJS.ProcessEnv {
+function stripPathKeys(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): NodeJS.ProcessEnv {
   if (platform !== "win32") {
     return { ...env }
   }
 
-  return Object.fromEntries(
-    Object.entries(env).filter(([key]) => key.toLowerCase() !== "path")
-  )
+  return Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== "path"))
 }
 
-function scriptPathForEnv(
-  component: RuntimeComponentDefinition,
-  phase: RuntimeLifecyclePhase
-): string {
+function scriptPathForEnv(component: RuntimeComponentDefinition, phase: RuntimeLifecyclePhase): string {
   switch (phase) {
     case "install":
       return component.scripts.install

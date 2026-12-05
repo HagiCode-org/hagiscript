@@ -4,11 +4,7 @@ import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
 
 export type RuntimeLifecyclePhase = "install" | "remove" | "update"
-export type RuntimeComponentType =
-  | "runtime"
-  | "package"
-  | "bundled-runtime"
-  | "released-service"
+export type RuntimeComponentType = "runtime" | "package" | "bundled-runtime" | "released-service"
 
 export type RuntimeBundledInstallMode = "extract" | "archive-7z-only"
 
@@ -160,32 +156,27 @@ export class RuntimeManifestValidationError extends Error {
 
 const optionalPolicyIdentifierPattern = /^[a-z0-9-]+$/u
 
-const supportedComponentTypes = new Set<RuntimeComponentType>([
-  "runtime",
-  "package",
-  "bundled-runtime",
-  "released-service"
-])
+const supportedComponentTypes = new Set<RuntimeComponentType>(["runtime", "package", "bundled-runtime", "released-service"])
 const pm2NameIdentifierPattern = /^[a-z0-9_]+$/u
 const builtinRuntimeComponentScripts: Record<string, RuntimeComponentScriptDefinition> = {
   node: {
     install: "install-node.mjs",
-    verify: "verify-node.mjs"
+    verify: "verify-node.mjs",
   },
   dotnet: {
     install: "install-dotnet.mjs",
     verify: "verify-dotnet.mjs",
-    remove: "remove-dotnet.mjs"
+    remove: "remove-dotnet.mjs",
   },
   "code-server": {
     install: "install-code-server.mjs",
-    configure: "configure-code-server.mjs"
+    configure: "configure-code-server.mjs",
   },
   server: {
     install: "install-server.mjs",
     configure: "configure-server.mjs",
-    remove: "remove-server.mjs"
-  }
+    remove: "remove-server.mjs",
+  },
 }
 
 export function getPackageRoot(moduleUrl = import.meta.url): string {
@@ -196,16 +187,13 @@ export function getDefaultRuntimeManifestPath(moduleUrl = import.meta.url): stri
   return join(getPackageRoot(moduleUrl), "runtime", "manifest.yaml")
 }
 
-export function resolveRuntimeComponentPolicy(
-  component: Pick<RuntimeComponentDefinition, "required" | "optionalPolicy">,
-  context: RuntimeComponentPolicyContext = {}
-): ResolvedRuntimeComponentPolicy {
+export function resolveRuntimeComponentPolicy(component: Pick<RuntimeComponentDefinition, "required" | "optionalPolicy">, context: RuntimeComponentPolicyContext = {}): ResolvedRuntimeComponentPolicy {
   const normalizedContext = normalizeRuntimeComponentPolicyContext(context)
 
   if (!component.required) {
     return {
       required: false,
-      context: normalizedContext
+      context: normalizedContext,
     }
   }
 
@@ -218,19 +206,17 @@ export function resolveRuntimeComponentPolicy(
       required: false,
       matchedRule: rule,
       reason: describeRuntimeOptionalPolicyRule(rule, normalizedContext),
-      context: normalizedContext
+      context: normalizedContext,
     }
   }
 
   return {
     required: true,
-    context: normalizedContext
+    context: normalizedContext,
   }
 }
 
-export async function loadRuntimeManifest(
-  options: LoadRuntimeManifestOptions = {}
-): Promise<LoadedRuntimeManifest> {
+export async function loadRuntimeManifest(options: LoadRuntimeManifestOptions = {}): Promise<LoadedRuntimeManifest> {
   const manifestPath = resolve(options.manifestPath ?? getDefaultRuntimeManifestPath())
   let parsed: unknown
 
@@ -238,9 +224,7 @@ export async function loadRuntimeManifest(
     parsed = parse(await readFile(manifestPath, "utf8"))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new RuntimeManifestValidationError([
-      `Failed to read runtime manifest ${manifestPath}: ${message}`
-    ])
+    throw new RuntimeManifestValidationError([`Failed to read runtime manifest ${manifestPath}: ${message}`])
   }
 
   const manifest = validateRuntimeManifest(parsed, manifestPath)
@@ -248,12 +232,7 @@ export async function loadRuntimeManifest(
   for (const component of manifest.components) {
     await validateRuntimeAssetExists(component.scripts.install)
 
-    for (const candidate of [
-      component.scripts.verify,
-      component.scripts.configure,
-      component.scripts.update,
-      component.scripts.remove
-    ]) {
+    for (const candidate of [component.scripts.verify, component.scripts.configure, component.scripts.update, component.scripts.remove]) {
       if (!candidate) {
         continue
       }
@@ -269,10 +248,7 @@ export async function validateRuntimeAssetExists(pathValue: string): Promise<voi
   await access(pathValue)
 }
 
-function validateRuntimeManifest(
-  value: unknown,
-  manifestPath: string
-): LoadedRuntimeManifest {
+function validateRuntimeManifest(value: unknown, manifestPath: string): LoadedRuntimeManifest {
   const manifestDir = dirname(manifestPath)
   const errors: string[] = []
 
@@ -283,15 +259,8 @@ function validateRuntimeManifest(
   const runtimeObject = toRecord(value.runtime, "runtime", errors)
   const pathsObject = toRecord(value.paths, "paths", errors)
   const phasesObject = toRecord(value.phases, "phases", errors)
-  const proxy = validateRuntimeProxy(
-    readOptionalObject(value.proxy, "proxy", errors),
-    errors
-  )
-  const npmSync = readOptionalObject(
-    value.npmSync ?? value["npm-sync"] ?? value.npm_sync,
-    "npmSync",
-    errors
-  )
+  const proxy = validateRuntimeProxy(readOptionalObject(value.proxy, "proxy", errors), errors)
+  const npmSync = readOptionalObject(value.npmSync ?? value["npm-sync"] ?? value.npm_sync, "npmSync", errors)
   const componentValues = Array.isArray(value.components) ? value.components : null
 
   if (!componentValues) {
@@ -301,23 +270,13 @@ function validateRuntimeManifest(
   const runtime = {
     name: readRequiredString(runtimeObject.name, "runtime.name", errors),
     version: readRequiredString(runtimeObject.version, "runtime.version", errors),
-    hagicodeInstance: readOptionalPm2NameIdentifier(
-      runtimeObject.hagicodeInstance ?? runtimeObject.hagicode_instance,
-      "runtime.hagicodeInstance",
-      errors
-    )
+    hagicodeInstance: readOptionalPm2NameIdentifier(runtimeObject.hagicodeInstance ?? runtimeObject.hagicode_instance, "runtime.hagicodeInstance", errors),
   }
   const paths = {
     runtimeRoot: readRequiredString(pathsObject.runtimeRoot, "paths.runtimeRoot", errors),
     runtimeHome: readOptionalString(pathsObject.runtimeHome, "paths.runtimeHome", errors) ?? "program",
-    runtimeDataRoot:
-      readOptionalString(pathsObject.runtimeDataRoot, "paths.runtimeDataRoot", errors) ??
-      "runtime-data",
-    serverProgramRoot: readOptionalString(
-      pathsObject.serverProgramRoot,
-      "paths.serverProgramRoot",
-      errors
-    ),
+    runtimeDataRoot: readOptionalString(pathsObject.runtimeDataRoot, "paths.runtimeDataRoot", errors) ?? "runtime-data",
+    serverProgramRoot: readOptionalString(pathsObject.serverProgramRoot, "paths.serverProgramRoot", errors),
     serverDataRoot: readOptionalString(pathsObject.serverDataRoot, "paths.serverDataRoot", errors),
     bin: readRequiredString(pathsObject.bin, "paths.bin", errors),
     config: readRequiredString(pathsObject.config, "paths.config", errors),
@@ -325,21 +284,12 @@ function validateRuntimeManifest(
     data: readRequiredString(pathsObject.data, "paths.data", errors),
     stateFile: readRequiredString(pathsObject.stateFile, "paths.stateFile", errors),
     componentsRoot: readRequiredString(pathsObject.componentsRoot, "paths.componentsRoot", errors),
-    componentDataRoot:
-      readOptionalString(pathsObject.componentDataRoot, "paths.componentDataRoot", errors) ??
-      "components",
-    defaultPm2Home:
-      readOptionalString(pathsObject.defaultPm2Home, "paths.defaultPm2Home", errors) ?? "pm2",
+    componentDataRoot: readOptionalString(pathsObject.componentDataRoot, "paths.componentDataRoot", errors) ?? "components",
+    defaultPm2Home: readOptionalString(pathsObject.defaultPm2Home, "paths.defaultPm2Home", errors) ?? "pm2",
     npmPrefix: readRequiredString(pathsObject.npmPrefix, "paths.npmPrefix", errors),
-    nodeRuntime: readOptionalStringAllowEmpty(
-      pathsObject.nodeRuntime,
-      "paths.nodeRuntime",
-      errors
-    ),
+    nodeRuntime: readOptionalStringAllowEmpty(pathsObject.nodeRuntime, "paths.nodeRuntime", errors),
     dotnetRuntime: readRequiredString(pathsObject.dotnetRuntime, "paths.dotnetRuntime", errors),
-    vendoredRoot:
-      readOptionalString(pathsObject.vendoredRoot, "paths.vendoredRoot", errors) ??
-      "components/bundled"
+    vendoredRoot: readOptionalString(pathsObject.vendoredRoot, "paths.vendoredRoot", errors) ?? "components/bundled",
   }
   const phases = validateRuntimePhases(phasesObject, errors)
   const components = validateRuntimeComponents(componentValues ?? [], manifestDir, errors)
@@ -362,14 +312,10 @@ function validateRuntimeManifest(
     }
   }
 
-  for (const [phaseName, definition] of Object.entries(phases) as Array<
-    [RuntimeLifecyclePhase, RuntimePhaseDefinition]
-  >) {
+  for (const [phaseName, definition] of Object.entries(phases) as Array<[RuntimeLifecyclePhase, RuntimePhaseDefinition]>) {
     for (const componentName of definition.order) {
       if (!componentMap.has(componentName)) {
-        errors.push(
-          `phases.${phaseName}.order references unknown component ${componentName}`
-        )
+        errors.push(`phases.${phaseName}.order references unknown component ${componentName}`)
       }
     }
   }
@@ -387,81 +333,53 @@ function validateRuntimeManifest(
     phases,
     paths,
     proxy,
-    npmSync
+    npmSync,
   }
 }
 
-function validateRuntimeProxy(
-  value: Record<string, unknown> | undefined,
-  errors: string[]
-): RuntimeProxyDefinition | undefined {
+function validateRuntimeProxy(value: Record<string, unknown> | undefined, errors: string[]): RuntimeProxyDefinition | undefined {
   if (!value) {
     return undefined
   }
 
-  const caddy = validateRuntimeProxyCaddy(
-    readOptionalObject(value.caddy, "proxy.caddy", errors),
-    errors
-  )
+  const caddy = validateRuntimeProxyCaddy(readOptionalObject(value.caddy, "proxy.caddy", errors), errors)
 
   return caddy ? { caddy } : undefined
 }
 
-function validateRuntimeProxyCaddy(
-  value: Record<string, unknown> | undefined,
-  errors: string[]
-): RuntimeProxyCaddyDefinition | undefined {
+function validateRuntimeProxyCaddy(value: Record<string, unknown> | undefined, errors: string[]): RuntimeProxyCaddyDefinition | undefined {
   if (!value) {
     return undefined
   }
 
-  const publicConfig = validateRuntimeProxyPublic(
-    readOptionalObject(value.public, "proxy.caddy.public", errors),
-    errors
-  )
+  const publicConfig = validateRuntimeProxyPublic(readOptionalObject(value.public, "proxy.caddy.public", errors), errors)
 
   return publicConfig ? { public: publicConfig } : undefined
 }
 
-function validateRuntimeProxyPublic(
-  value: Record<string, unknown> | undefined,
-  errors: string[]
-): RuntimeProxyPublicDefinition | undefined {
+function validateRuntimeProxyPublic(value: Record<string, unknown> | undefined, errors: string[]): RuntimeProxyPublicDefinition | undefined {
   if (!value) {
     return undefined
   }
 
   return {
     serverPort: readOptionalPort(value.serverPort, "proxy.caddy.public.serverPort", errors),
-    codeServerPort: readOptionalPort(
-      value.codeServerPort,
-      "proxy.caddy.public.codeServerPort",
-      errors
-    ),
+    codeServerPort: readOptionalPort(value.codeServerPort, "proxy.caddy.public.codeServerPort", errors),
   }
 }
 
-function validateRuntimePhases(
-  value: Record<string, unknown>,
-  errors: string[]
-): Record<RuntimeLifecyclePhase, RuntimePhaseDefinition> {
+function validateRuntimePhases(value: Record<string, unknown>, errors: string[]): Record<RuntimeLifecyclePhase, RuntimePhaseDefinition> {
   return {
     install: validateRuntimePhase(value.install, "install", errors),
     remove: validateRuntimePhase(value.remove, "remove", errors),
-    update: validateRuntimePhase(value.update, "update", errors)
+    update: validateRuntimePhase(value.update, "update", errors),
   }
 }
 
-function validateRuntimePhase(
-  value: unknown,
-  phaseName: RuntimeLifecyclePhase,
-  errors: string[]
-): RuntimePhaseDefinition {
+function validateRuntimePhase(value: unknown, phaseName: RuntimeLifecyclePhase, errors: string[]): RuntimePhaseDefinition {
   const phaseObject = toRecord(value, `phases.${phaseName}`, errors)
   const orderValue = phaseObject.order
-  const order = Array.isArray(orderValue)
-    ? orderValue.filter((item): item is string => typeof item === "string")
-    : []
+  const order = Array.isArray(orderValue) ? orderValue.filter((item): item is string => typeof item === "string") : []
 
   if (!Array.isArray(orderValue) || order.length !== orderValue.length || order.length === 0) {
     errors.push(`phases.${phaseName}.order must be a non-empty string array`)
@@ -474,15 +392,11 @@ function validateRuntimePhase(
 
   return {
     order,
-    reverse: reverseValue === true
+    reverse: reverseValue === true,
   }
 }
 
-function validateRuntimeComponents(
-  values: unknown[],
-  manifestDir: string,
-  errors: string[]
-): RuntimeComponentDefinition[] {
+function validateRuntimeComponents(values: unknown[], manifestDir: string, errors: string[]): RuntimeComponentDefinition[] {
   const components: RuntimeComponentDefinition[] = []
 
   for (const [index, value] of values.entries()) {
@@ -491,57 +405,19 @@ function validateRuntimeComponents(
     const rawType = readRequiredString(componentObject.type, `components[${index}].type`, errors)
 
     if (!supportedComponentTypes.has(rawType as RuntimeComponentType)) {
-      errors.push(
-        `components[${index}].type must be one of runtime, package, bundled-runtime, released-service`
-      )
+      errors.push(`components[${index}].type must be one of runtime, package, bundled-runtime, released-service`)
     }
 
     const defaultScripts = resolveBuiltinRuntimeComponentScripts(name)
-    const installScript = readRequiredResolvedScriptWithDefault(
-      componentObject.installScript,
-      defaultScripts?.install,
-      manifestDir,
-      `components[${index}].installScript`,
-      errors
-    )
-    const verifyScript = readOptionalResolvedScriptWithDefault(
-      componentObject.verifyScript,
-      defaultScripts?.verify,
-      manifestDir,
-      `components[${index}].verifyScript`,
-      errors
-    )
-    const configureScript = readOptionalResolvedScriptWithDefault(
-      componentObject.configureScript,
-      defaultScripts?.configure,
-      manifestDir,
-      `components[${index}].configureScript`,
-      errors
-    )
-    const updateScript = readOptionalResolvedScriptWithDefault(
-      componentObject.updateScript,
-      defaultScripts?.update,
-      manifestDir,
-      `components[${index}].updateScript`,
-      errors
-    )
-    const removeScript = readOptionalResolvedScriptWithDefault(
-      componentObject.removeScript,
-      defaultScripts?.remove,
-      manifestDir,
-      `components[${index}].removeScript`,
-      errors
-    )
+    const installScript = readRequiredResolvedScriptWithDefault(componentObject.installScript, defaultScripts?.install, manifestDir, `components[${index}].installScript`, errors)
+    const verifyScript = readOptionalResolvedScriptWithDefault(componentObject.verifyScript, defaultScripts?.verify, manifestDir, `components[${index}].verifyScript`, errors)
+    const configureScript = readOptionalResolvedScriptWithDefault(componentObject.configureScript, defaultScripts?.configure, manifestDir, `components[${index}].configureScript`, errors)
+    const updateScript = readOptionalResolvedScriptWithDefault(componentObject.updateScript, defaultScripts?.update, manifestDir, `components[${index}].updateScript`, errors)
+    const removeScript = readOptionalResolvedScriptWithDefault(componentObject.removeScript, defaultScripts?.remove, manifestDir, `components[${index}].removeScript`, errors)
 
     const packageCatalogValue = componentObject.packageCatalog
     const packageCatalog = Array.isArray(packageCatalogValue)
-      ? packageCatalogValue.flatMap((entry, packageIndex) =>
-          validateRuntimePackageCatalogEntry(
-            entry,
-            `components[${index}].packageCatalog[${packageIndex}]`,
-            errors
-          )
-        )
+      ? packageCatalogValue.flatMap((entry, packageIndex) => validateRuntimePackageCatalogEntry(entry, `components[${index}].packageCatalog[${packageIndex}]`, errors))
       : []
 
     if (packageCatalogValue !== undefined && !Array.isArray(packageCatalogValue)) {
@@ -549,33 +425,15 @@ function validateRuntimeComponents(
     }
 
     const lifecycleDependenciesValue = componentObject.lifecycleDependencies
-    const lifecycleDependencies = Array.isArray(lifecycleDependenciesValue)
-      ? lifecycleDependenciesValue.filter((item): item is string => typeof item === "string")
-      : []
+    const lifecycleDependencies = Array.isArray(lifecycleDependenciesValue) ? lifecycleDependenciesValue.filter((item): item is string => typeof item === "string") : []
 
-    if (
-      lifecycleDependenciesValue !== undefined &&
-      (!Array.isArray(lifecycleDependenciesValue) ||
-        lifecycleDependencies.length !== lifecycleDependenciesValue.length)
-    ) {
+    if (lifecycleDependenciesValue !== undefined && (!Array.isArray(lifecycleDependenciesValue) || lifecycleDependencies.length !== lifecycleDependenciesValue.length)) {
       errors.push(`components[${index}].lifecycleDependencies must be a string array when provided`)
     }
 
-    const releasedService = validateRuntimeReleasedServiceDefinition(
-      componentObject.releasedService,
-      `components[${index}].releasedService`,
-      errors
-    )
-    const optionalPolicy = validateRuntimeOptionalComponentPolicy(
-      componentObject.optionalPolicy,
-      `components[${index}].optionalPolicy`,
-      errors
-    )
-    const bundledInstallMode = readOptionalBundledInstallMode(
-      componentObject.bundledInstallMode,
-      `components[${index}].bundledInstallMode`,
-      errors
-    )
+    const releasedService = validateRuntimeReleasedServiceDefinition(componentObject.releasedService, `components[${index}].releasedService`, errors)
+    const optionalPolicy = validateRuntimeOptionalComponentPolicy(componentObject.optionalPolicy, `components[${index}].optionalPolicy`, errors)
+    const bundledInstallMode = readOptionalBundledInstallMode(componentObject.bundledInstallMode, `components[${index}].bundledInstallMode`, errors)
 
     if (rawType === "released-service" && !releasedService) {
       errors.push(`components[${index}].releasedService must be defined for released-service components`)
@@ -586,86 +444,52 @@ function validateRuntimeComponents(
     }
 
     if (bundledInstallMode && rawType !== "bundled-runtime") {
-      errors.push(
-        `components[${index}].bundledInstallMode is only supported for bundled-runtime components`
-      )
+      errors.push(`components[${index}].bundledInstallMode is only supported for bundled-runtime components`)
     }
 
     components.push({
       name,
       type: rawType as RuntimeComponentType,
-      required: readOptionalBoolean(
-        componentObject.required,
-        `components[${index}].required`,
-        errors
-      ) ?? true,
+      required: readOptionalBoolean(componentObject.required, `components[${index}].required`, errors) ?? true,
       optionalPolicy,
       source: readOptionalString(componentObject.source, `components[${index}].source`, errors),
       version: readOptionalString(componentObject.version, `components[${index}].version`, errors),
-      channelVersion: readOptionalString(
-        componentObject.channelVersion,
-        `components[${index}].channelVersion`,
-        errors
-      ),
+      channelVersion: readOptionalString(componentObject.channelVersion, `components[${index}].channelVersion`, errors),
       bundledInstallMode: bundledInstallMode ?? "extract",
-      runtimeDataDir: readOptionalString(
-        componentObject.runtimeDataDir,
-        `components[${index}].runtimeDataDir`,
-        errors
-      ),
+      runtimeDataDir: readOptionalString(componentObject.runtimeDataDir, `components[${index}].runtimeDataDir`, errors),
       lifecycleDependencies,
       packageCatalog,
-      pm2: validateRuntimePm2Definition(
-        componentObject.pm2,
-        `components[${index}].pm2`,
-        errors
-      ),
+      pm2: validateRuntimePm2Definition(componentObject.pm2, `components[${index}].pm2`, errors),
       releasedService,
       scripts: {
         install: installScript,
         verify: verifyScript,
         configure: configureScript,
         update: updateScript,
-        remove: removeScript
-      }
+        remove: removeScript,
+      },
     })
   }
 
   return components
 }
 
-function validateRuntimePackageCatalogEntry(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimePackageCatalogEntry[] {
+function validateRuntimePackageCatalogEntry(value: unknown, label: string, errors: string[]): RuntimePackageCatalogEntry[] {
   const entryObject = toRecord(value, label, errors)
-  const packageName = readRequiredString(
-    entryObject.packageName,
-    `${label}.packageName`,
-    errors
-  )
-  const installSpec = readRequiredString(
-    entryObject.installSpec,
-    `${label}.installSpec`,
-    errors
-  )
+  const packageName = readRequiredString(entryObject.packageName, `${label}.packageName`, errors)
+  const installSpec = readRequiredString(entryObject.installSpec, `${label}.installSpec`, errors)
 
   return [
     {
       id: readOptionalString(entryObject.id, `${label}.id`, errors),
       packageName,
       installSpec,
-      binName: readOptionalString(entryObject.binName, `${label}.binName`, errors)
-    }
+      binName: readOptionalString(entryObject.binName, `${label}.binName`, errors),
+    },
   ]
 }
 
-function validateRuntimePm2Definition(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimePm2ServiceDefinition | undefined {
+function validateRuntimePm2Definition(value: unknown, label: string, errors: string[]): RuntimePm2ServiceDefinition | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -673,9 +497,7 @@ function validateRuntimePm2Definition(
   const pm2Object = toRecord(value, label, errors)
   const argsValue = pm2Object.args
   const envValue = pm2Object.env
-  const args = Array.isArray(argsValue)
-    ? argsValue.filter((item): item is string => typeof item === "string")
-    : undefined
+  const args = Array.isArray(argsValue) ? argsValue.filter((item): item is string => typeof item === "string") : undefined
 
   if (argsValue !== undefined && (!Array.isArray(argsValue) || args?.length !== argsValue.length)) {
     errors.push(`${label}.args must be a string array when provided`)
@@ -704,15 +526,11 @@ function validateRuntimePm2Definition(
     script: readOptionalString(pm2Object.script, `${label}.script`, errors),
     args,
     env,
-    pm2Home: readOptionalString(pm2Object.pm2Home, `${label}.pm2Home`, errors)
+    pm2Home: readOptionalString(pm2Object.pm2Home, `${label}.pm2Home`, errors),
   }
 }
 
-function readOptionalPm2NameIdentifier(
-  value: unknown,
-  label: string,
-  errors: string[]
-): string | undefined {
+function readOptionalPm2NameIdentifier(value: unknown, label: string, errors: string[]): string | undefined {
   const identifier = readOptionalString(value, label, errors)
   if (identifier && !pm2NameIdentifierPattern.test(identifier)) {
     errors.push(`${label} must match ^[a-z0-9_]+$`)
@@ -721,11 +539,7 @@ function readOptionalPm2NameIdentifier(
   return identifier
 }
 
-function validateRuntimeOptionalComponentPolicy(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimeOptionalComponentPolicy | undefined {
+function validateRuntimeOptionalComponentPolicy(value: unknown, label: string, errors: string[]): RuntimeOptionalComponentPolicy | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -737,38 +551,22 @@ function validateRuntimeOptionalComponentPolicy(
     return undefined
   }
 
-  const rules = rulesValue.flatMap((ruleValue, ruleIndex) =>
-    validateRuntimeOptionalComponentPolicyRule(
-      ruleValue,
-      `${label}.rules[${ruleIndex}]`,
-      errors
-    )
-  )
+  const rules = rulesValue.flatMap((ruleValue, ruleIndex) => validateRuntimeOptionalComponentPolicyRule(ruleValue, `${label}.rules[${ruleIndex}]`, errors))
 
   return rules.length > 0
     ? {
-        rules
+        rules,
       }
     : undefined
 }
 
-function validateRuntimeOptionalComponentPolicyRule(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimeOptionalComponentPolicyRule[] {
+function validateRuntimeOptionalComponentPolicyRule(value: unknown, label: string, errors: string[]): RuntimeOptionalComponentPolicyRule[] {
   const ruleObject = toRecord(value, label, errors)
   const consumers = readOptionalStringArray(ruleObject.consumers, `${label}.consumers`, errors)
-  const dependencyManagementModes = readOptionalStringArray(
-    ruleObject.dependencyManagementModes,
-    `${label}.dependencyManagementModes`,
-    errors
-  )
+  const dependencyManagementModes = readOptionalStringArray(ruleObject.dependencyManagementModes, `${label}.dependencyManagementModes`, errors)
 
   if (!consumers && !dependencyManagementModes) {
-    errors.push(
-      `${label} must declare at least one of consumers or dependencyManagementModes`
-    )
+    errors.push(`${label} must declare at least one of consumers or dependencyManagementModes`)
   }
 
   const id = readOptionalString(ruleObject.id, `${label}.id`, errors)
@@ -780,16 +578,12 @@ function validateRuntimeOptionalComponentPolicyRule(
     {
       ...(id ? { id } : {}),
       ...(consumers ? { consumers } : {}),
-      ...(dependencyManagementModes ? { dependencyManagementModes } : {})
-    }
+      ...(dependencyManagementModes ? { dependencyManagementModes } : {}),
+    },
   ]
 }
 
-function readOptionalBundledInstallMode(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimeBundledInstallMode | undefined {
+function readOptionalBundledInstallMode(value: unknown, label: string, errors: string[]): RuntimeBundledInstallMode | undefined {
   const installMode = readOptionalString(value, label, errors)
 
   if (installMode === undefined) {
@@ -804,11 +598,7 @@ function readOptionalBundledInstallMode(
   return installMode
 }
 
-function readOptionalStringArray(
-  value: unknown,
-  label: string,
-  errors: string[]
-): string[] | undefined {
+function readOptionalStringArray(value: unknown, label: string, errors: string[]): string[] | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -818,9 +608,7 @@ function readOptionalStringArray(
     return undefined
   }
 
-  const normalized = value
-    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-    .map((item) => item.trim())
+  const normalized = value.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map((item) => item.trim())
 
   if (normalized.length !== value.length) {
     errors.push(`${label} must be a non-empty string array when provided`)
@@ -830,11 +618,7 @@ function readOptionalStringArray(
   return Array.from(new Set(normalized))
 }
 
-function validateRuntimeReleasedServiceDefinition(
-  value: unknown,
-  label: string,
-  errors: string[]
-): RuntimeReleasedServiceDefinition | undefined {
+function validateRuntimeReleasedServiceDefinition(value: unknown, label: string, errors: string[]): RuntimeReleasedServiceDefinition | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -842,35 +626,15 @@ function validateRuntimeReleasedServiceDefinition(
   const releasedServiceObject = toRecord(value, label, errors)
   return {
     dllPath: readRequiredString(releasedServiceObject.dllPath, `${label}.dllPath`, errors),
-    workingDirectory: readRequiredString(
-      releasedServiceObject.workingDirectory,
-      `${label}.workingDirectory`,
-      errors
-    ),
+    workingDirectory: readRequiredString(releasedServiceObject.workingDirectory, `${label}.workingDirectory`, errors),
     configRoot: readOptionalString(releasedServiceObject.configRoot, `${label}.configRoot`, errors),
-    runtimeFilesDir: readOptionalString(
-      releasedServiceObject.runtimeFilesDir,
-      `${label}.runtimeFilesDir`,
-      errors
-    ),
-    activeVersion: readOptionalString(
-      releasedServiceObject.activeVersion,
-      `${label}.activeVersion`,
-      errors
-    ),
-    startScript: readOptionalString(
-      releasedServiceObject.startScript,
-      `${label}.startScript`,
-      errors
-    )
+    runtimeFilesDir: readOptionalString(releasedServiceObject.runtimeFilesDir, `${label}.runtimeFilesDir`, errors),
+    activeVersion: readOptionalString(releasedServiceObject.activeVersion, `${label}.activeVersion`, errors),
+    startScript: readOptionalString(releasedServiceObject.startScript, `${label}.startScript`, errors),
   }
 }
 
-function toRecord(
-  value: unknown,
-  label: string,
-  errors: string[]
-): Record<string, unknown> {
+function toRecord(value: unknown, label: string, errors: string[]): Record<string, unknown> {
   if (!isRecord(value)) {
     errors.push(`${label} must be an object`)
     return {}
@@ -879,11 +643,7 @@ function toRecord(
   return value
 }
 
-function readRequiredString(
-  value: unknown,
-  label: string,
-  errors: string[]
-): string {
+function readRequiredString(value: unknown, label: string, errors: string[]): string {
   if (typeof value !== "string" || value.trim().length === 0) {
     errors.push(`${label} must be a non-empty string`)
     return ""
@@ -892,11 +652,7 @@ function readRequiredString(
   return value.trim()
 }
 
-function readOptionalString(
-  value: unknown,
-  label: string,
-  errors: string[]
-): string | undefined {
+function readOptionalString(value: unknown, label: string, errors: string[]): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -909,11 +665,7 @@ function readOptionalString(
   return value.trim()
 }
 
-function readOptionalStringAllowEmpty(
-  value: unknown,
-  label: string,
-  errors: string[]
-): string {
+function readOptionalStringAllowEmpty(value: unknown, label: string, errors: string[]): string {
   if (value === undefined) {
     return ""
   }
@@ -926,11 +678,7 @@ function readOptionalStringAllowEmpty(
   return value.trim()
 }
 
-function readOptionalBoolean(
-  value: unknown,
-  label: string,
-  errors: string[]
-): boolean | undefined {
+function readOptionalBoolean(value: unknown, label: string, errors: string[]): boolean | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -943,21 +691,14 @@ function readOptionalBoolean(
   return value
 }
 
-function normalizeRuntimeComponentPolicyContext(
-  context: RuntimeComponentPolicyContext
-): RuntimeComponentPolicyContext {
+function normalizeRuntimeComponentPolicyContext(context: RuntimeComponentPolicyContext): RuntimeComponentPolicyContext {
   return {
     consumer: normalizePolicySelectorValue(context.consumer),
-    dependencyManagementMode: normalizePolicySelectorValue(
-      context.dependencyManagementMode
-    )
+    dependencyManagementMode: normalizePolicySelectorValue(context.dependencyManagementMode),
   }
 }
 
-function runtimeOptionalPolicyRuleMatches(
-  rule: RuntimeOptionalComponentPolicyRule,
-  context: RuntimeComponentPolicyContext
-): boolean {
+function runtimeOptionalPolicyRuleMatches(rule: RuntimeOptionalComponentPolicyRule, context: RuntimeComponentPolicyContext): boolean {
   if (rule.consumers?.length) {
     if (!context.consumer) {
       return false
@@ -983,16 +724,8 @@ function runtimeOptionalPolicyRuleMatches(
   return true
 }
 
-function describeRuntimeOptionalPolicyRule(
-  rule: RuntimeOptionalComponentPolicyRule,
-  context: RuntimeComponentPolicyContext
-): string {
-  const selectors = [
-    ...(context.consumer ? [`consumer=${context.consumer}`] : []),
-    ...(context.dependencyManagementMode
-      ? [`dependencyManagementMode=${context.dependencyManagementMode}`]
-      : [])
-  ]
+function describeRuntimeOptionalPolicyRule(rule: RuntimeOptionalComponentPolicyRule, context: RuntimeComponentPolicyContext): string {
+  const selectors = [...(context.consumer ? [`consumer=${context.consumer}`] : []), ...(context.dependencyManagementMode ? [`dependencyManagementMode=${context.dependencyManagementMode}`] : [])]
   const policyId = rule.id ? ` (${rule.id})` : ""
 
   return `optional policy matched${policyId}${selectors.length > 0 ? `: ${selectors.join(", ")}` : ""}`
@@ -1003,11 +736,7 @@ function normalizePolicySelectorValue(value: string | undefined): string | undef
   return normalized || undefined
 }
 
-function readOptionalObject(
-  value: unknown,
-  label: string,
-  errors: string[]
-): Record<string, unknown> | undefined {
+function readOptionalObject(value: unknown, label: string, errors: string[]): Record<string, unknown> | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -1020,11 +749,7 @@ function readOptionalObject(
   return value
 }
 
-function readOptionalPort(
-  value: unknown,
-  label: string,
-  errors: string[]
-): number | undefined {
+function readOptionalPort(value: unknown, label: string, errors: string[]): number | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -1037,33 +762,17 @@ function readOptionalPort(
   return value
 }
 
-function readResolvedScript(
-  value: unknown,
-  manifestDir: string,
-  label: string,
-  errors: string[]
-): string {
+function readResolvedScript(value: unknown, manifestDir: string, label: string, errors: string[]): string {
   const scriptPath = readRequiredString(value, label, errors)
   return scriptPath ? resolveManifestRelativePath(manifestDir, scriptPath) : ""
 }
 
-function readOptionalResolvedScript(
-  value: unknown,
-  manifestDir: string,
-  label: string,
-  errors: string[]
-): string | undefined {
+function readOptionalResolvedScript(value: unknown, manifestDir: string, label: string, errors: string[]): string | undefined {
   const scriptPath = readOptionalString(value, label, errors)
   return scriptPath ? resolveManifestRelativePath(manifestDir, scriptPath) : undefined
 }
 
-function readRequiredResolvedScriptWithDefault(
-  value: unknown,
-  defaultScriptPath: string | undefined,
-  manifestDir: string,
-  label: string,
-  errors: string[]
-): string {
+function readRequiredResolvedScriptWithDefault(value: unknown, defaultScriptPath: string | undefined, manifestDir: string, label: string, errors: string[]): string {
   if (value === undefined && defaultScriptPath) {
     return defaultScriptPath
   }
@@ -1071,13 +780,7 @@ function readRequiredResolvedScriptWithDefault(
   return readResolvedScript(value, manifestDir, label, errors)
 }
 
-function readOptionalResolvedScriptWithDefault(
-  value: unknown,
-  defaultScriptPath: string | undefined,
-  manifestDir: string,
-  label: string,
-  errors: string[]
-): string | undefined {
+function readOptionalResolvedScriptWithDefault(value: unknown, defaultScriptPath: string | undefined, manifestDir: string, label: string, errors: string[]): string | undefined {
   if (value === undefined) {
     return defaultScriptPath
   }
@@ -1089,19 +792,14 @@ function resolveManifestRelativePath(manifestDir: string, scriptPath: string): s
   return resolve(manifestDir, scriptPath)
 }
 
-function resolveBuiltinRuntimeComponentScripts(
-  componentName: string
-): RuntimeComponentScriptDefinition | undefined {
+function resolveBuiltinRuntimeComponentScripts(componentName: string): RuntimeComponentScriptDefinition | undefined {
   const scriptDefinition = builtinRuntimeComponentScripts[componentName]
   if (!scriptDefinition) {
     return undefined
   }
 
   return Object.fromEntries(
-    Object.entries(scriptDefinition).map(([phase, scriptFileName]) => [
-      phase,
-      join(getPackageRoot(), "runtime", "scripts", scriptFileName)
-    ])
+    Object.entries(scriptDefinition).map(([phase, scriptFileName]) => [phase, join(getPackageRoot(), "runtime", "scripts", scriptFileName)]),
   ) as RuntimeComponentScriptDefinition
 }
 

@@ -3,12 +3,7 @@ import { dirname } from "node:path"
 import type { LoadedRuntimeManifest } from "./runtime-manifest.js"
 import type { ResolvedRuntimePaths } from "./runtime-paths.js"
 
-export type RuntimeComponentStatus =
-  | "not-installed"
-  | "installed"
-  | "removed"
-  | "failed"
-  | "skipped-by-policy"
+export type RuntimeComponentStatus = "not-installed" | "installed" | "removed" | "failed" | "skipped-by-policy"
 
 export interface RuntimeComponentState {
   name: string
@@ -55,21 +50,18 @@ export class RuntimeStateError extends Error {
   }
 }
 
-export function createInitialRuntimeState(
-  manifest: LoadedRuntimeManifest,
-  paths: ResolvedRuntimePaths
-): RuntimeState {
+export function createInitialRuntimeState(manifest: LoadedRuntimeManifest, paths: ResolvedRuntimePaths): RuntimeState {
   return {
     schemaVersion: 1,
     runtime: {
       name: manifest.runtime.name,
       version: manifest.runtime.version,
-      manifestPath: manifest.manifestPath
+      manifestPath: manifest.manifestPath,
     },
     managedRoot: paths.root,
     managedPaths: paths,
     components: {},
-    lastOperation: null
+    lastOperation: null,
   }
 }
 
@@ -90,19 +82,12 @@ export async function readRuntimeState(statePath: string): Promise<RuntimeState 
   return validateRuntimeState(parsed, statePath)
 }
 
-export async function writeRuntimeState(
-  statePath: string,
-  state: RuntimeState
-): Promise<void> {
+export async function writeRuntimeState(statePath: string, state: RuntimeState): Promise<void> {
   await mkdir(dirname(statePath), { recursive: true })
   await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8")
 }
 
-export function mergeRuntimeState(
-  manifest: LoadedRuntimeManifest,
-  paths: ResolvedRuntimePaths,
-  state: RuntimeState | null
-): RuntimeState {
+export function mergeRuntimeState(manifest: LoadedRuntimeManifest, paths: ResolvedRuntimePaths, state: RuntimeState | null): RuntimeState {
   const nextState = state ?? createInitialRuntimeState(manifest, paths)
 
   return {
@@ -110,11 +95,11 @@ export function mergeRuntimeState(
     runtime: {
       name: manifest.runtime.name,
       version: manifest.runtime.version,
-      manifestPath: manifest.manifestPath
+      manifestPath: manifest.manifestPath,
     },
     managedRoot: paths.root,
     managedPaths: paths,
-    components: { ...nextState.components }
+    components: { ...nextState.components },
   }
 }
 
@@ -124,9 +109,7 @@ function validateRuntimeState(value: unknown, statePath: string): RuntimeState {
   }
 
   if (value.schemaVersion !== 1) {
-    throw new RuntimeStateError(
-      `Runtime state ${statePath} has unsupported schemaVersion ${String(value.schemaVersion)}.`
-    )
+    throw new RuntimeStateError(`Runtime state ${statePath} has unsupported schemaVersion ${String(value.schemaVersion)}.`)
   }
 
   if (!isRecord(value.runtime) || typeof value.runtime.name !== "string" || typeof value.runtime.version !== "string") {
@@ -149,10 +132,5 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isMissingFileError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    typeof error.code === "string" &&
-    error.code === "ENOENT"
-  )
+  return error instanceof Error && "code" in error && typeof error.code === "string" && error.code === "ENOENT"
 }

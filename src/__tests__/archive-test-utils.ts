@@ -12,10 +12,7 @@ export function createZipArchive(entries: ZipArchiveFixtureEntry[]): Buffer {
 
   for (const entry of entries) {
     const fileName = Buffer.from(entry.name, "utf8")
-    const fileContents =
-      typeof entry.contents === "string"
-        ? Buffer.from(entry.contents, "utf8")
-        : entry.contents
+    const fileContents = typeof entry.contents === "string" ? Buffer.from(entry.contents, "utf8") : entry.contents
     const checksum = crc32(fileContents)
 
     const localHeader = Buffer.alloc(30)

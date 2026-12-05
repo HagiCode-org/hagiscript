@@ -29,22 +29,18 @@ export function readRuntimeScriptContext() {
     componentLogsDir: requiredEnv("HAGISCRIPT_RUNTIME_COMPONENT_LOGS_DIR"),
     componentPm2Home: requiredEnv("HAGISCRIPT_RUNTIME_COMPONENT_PM2_HOME"),
     runtimeNpmPrefix: requiredEnv("HAGISCRIPT_RUNTIME_NPM_PREFIX"),
-    bundledInstallMode:
-      process.env.HAGISCRIPT_RUNTIME_BUNDLED_INSTALL_MODE?.trim() || "extract",
+    bundledInstallMode: process.env.HAGISCRIPT_RUNTIME_BUNDLED_INSTALL_MODE?.trim() || "extract",
     templateDir: process.env.HAGISCRIPT_RUNTIME_TEMPLATE_DIR?.trim() || null,
     componentVersion: process.env.HAGISCRIPT_RUNTIME_COMPONENT_VERSION?.trim() || null,
     npmRegistryMirror: process.env.HAGISCRIPT_RUNTIME_NPM_REGISTRY_MIRROR?.trim() || null,
     pm2VersionOverride: process.env.HAGISCRIPT_RUNTIME_PM2_VERSION_OVERRIDE?.trim() || null,
     vendoredRepository: process.env.HAGISCRIPT_RUNTIME_VENDORED_REPOSITORY?.trim() || "HagiCode-org/vendered",
-    vendoredTag:
-      process.env.HAGISCRIPT_RUNTIME_VENDORED_TAG?.trim() || "v2026.0526.0080",
+    vendoredTag: process.env.HAGISCRIPT_RUNTIME_VENDORED_TAG?.trim() || "v2026.0526.0080",
     vendoredBaseUrl: process.env.HAGISCRIPT_RUNTIME_VENDORED_BASE_URL?.trim() || "https://github.com",
     downloadCacheEnabled: process.env.HAGISCRIPT_DOWNLOAD_CACHE !== "0",
-    downloadCacheDir:
-      process.env.HAGISCRIPT_DOWNLOAD_CACHE_DIR?.trim() ||
-      path.join(homedir(), ".hagiscript", "download-cache"),
+    downloadCacheDir: process.env.HAGISCRIPT_DOWNLOAD_CACHE_DIR?.trim() || path.join(homedir(), ".hagiscript", "download-cache"),
     phase: process.env.HAGISCRIPT_RUNTIME_PHASE?.trim() || "install",
-    purge: process.env.HAGISCRIPT_RUNTIME_PURGE === "1"
+    purge: process.env.HAGISCRIPT_RUNTIME_PURGE === "1",
   }
 }
 
@@ -66,7 +62,7 @@ export async function writeComponentMarker(context, extra = {}) {
     phase: context.phase,
     runtimeRoot: context.runtimeRoot,
     generatedAt: new Date().toISOString(),
-    ...extra
+    ...extra,
   })
   return markerPath
 }
@@ -109,11 +105,7 @@ export function quoteYamlString(value) {
 
 export async function writeNodeEntrypoint(filePath, message) {
   await ensureDirectory(path.dirname(filePath))
-  await writeFile(
-    filePath,
-    `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(message)} + "\\n")\n`,
-    "utf8"
-  )
+  await writeFile(filePath, `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(message)} + "\\n")\n`, "utf8")
   await makeExecutable(filePath)
   return filePath
 }
@@ -134,19 +126,13 @@ export async function writeCommandWrapper(binDir, commandName, scriptPath, optio
       await writeFile(
         wrapperPath,
         `@echo off\r\nset "HAGISCRIPT_NODE=%~dp0\\${relativeNode}"\r\nif exist "%HAGISCRIPT_NODE%" (\r\n  "%HAGISCRIPT_NODE%" "%~dp0\\${relativeTarget}"${renderedBaseArgs} %*\r\n) else (\r\n  node "%~dp0\\${relativeTarget}"${renderedBaseArgs} %*\r\n)\r\n`,
-        "utf8"
+        "utf8",
       )
       return wrapperPath
     }
 
-    const invokeTarget = isWindowsBatchExtension(extension)
-      ? `call "%~dp0\\${relativeTarget}"`
-      : `"%~dp0\\${relativeTarget}"`
-    await writeFile(
-      wrapperPath,
-      `@echo off\r\n${invokeTarget}${renderedBaseArgs} %*\r\nexit /b %ERRORLEVEL%\r\n`,
-      "utf8"
-    )
+    const invokeTarget = isWindowsBatchExtension(extension) ? `call "%~dp0\\${relativeTarget}"` : `"%~dp0\\${relativeTarget}"`
+    await writeFile(wrapperPath, `@echo off\r\n${invokeTarget}${renderedBaseArgs} %*\r\nexit /b %ERRORLEVEL%\r\n`, "utf8")
     return wrapperPath
   }
 
@@ -166,18 +152,16 @@ if [ -x "$node_cmd" ]; then
 fi
 exec node ${targetPathExpression}${renderedBaseArgs} "$@"
 `,
-      "utf8"
+      "utf8",
     )
   } else {
-    const launchCommand = shouldInvokeWithShell(extension)
-      ? `exec sh ${targetPathExpression}${renderedBaseArgs} "$@"`
-      : `exec ${targetPathExpression}${renderedBaseArgs} "$@"`
+    const launchCommand = shouldInvokeWithShell(extension) ? `exec sh ${targetPathExpression}${renderedBaseArgs} "$@"` : `exec ${targetPathExpression}${renderedBaseArgs} "$@"`
     await writeFile(
       wrapperPath,
       `#!/usr/bin/env sh
 ${launchCommand}
 `,
-      "utf8"
+      "utf8",
     )
   }
   await makeExecutable(wrapperPath)
@@ -185,10 +169,7 @@ ${launchCommand}
 }
 
 export async function installVendoredPackage(context, options) {
-  const { repository, baseUrl } = parseGitHubRepositoryConfig(
-    context.vendoredRepository,
-    context.vendoredBaseUrl
-  )
+  const { repository, baseUrl } = parseGitHubRepositoryConfig(context.vendoredRepository, context.vendoredBaseUrl)
   const platform = normalizeVendoredPlatform(process.platform)
   const arch = normalizeVendoredArchitecture(process.arch)
   const installMode = options.installMode || context.bundledInstallMode || "extract"
@@ -201,25 +182,21 @@ export async function installVendoredPackage(context, options) {
     platform,
     arch,
     archiveFormat,
-    downloadCacheDir: context.downloadCacheDir
+    downloadCacheDir: context.downloadCacheDir,
   })
 
   if (installMode === "archive-7z-only") {
-    const archivePath =
-      options.archivePath || path.join(path.dirname(options.prefixRoot), "archives", preferredSource.assetName)
+    const archivePath = options.archivePath || path.join(path.dirname(options.prefixRoot), "archives", preferredSource.assetName)
     let resolvedSource = preferredSource
     let archiveCachePath = path.join(resolvedSource.cacheRoot, resolvedSource.assetName)
 
     if (context.downloadCacheEnabled) {
-      const restoredArchivePath = await restoreVendoredArchiveFromCache(
-        archiveCachePath,
-        archivePath
-      )
+      const restoredArchivePath = await restoreVendoredArchiveFromCache(archiveCachePath, archivePath)
       if (restoredArchivePath) {
         return buildVendoredInstallResult(resolvedSource, {
           installMode,
           archivePath: restoredArchivePath,
-          archiveFormat
+          archiveFormat,
         })
       }
     }
@@ -229,10 +206,7 @@ export async function installVendoredPackage(context, options) {
     try {
       await downloadVendoredAsset(resolvedSource.assetUrl, archivePath)
     } catch (error) {
-      const fallbackSource = await resolveFallbackVendoredAssetSource(
-        preferredSource,
-        error
-      )
+      const fallbackSource = await resolveFallbackVendoredAssetSource(preferredSource, error)
 
       if (!fallbackSource) {
         throw error
@@ -242,15 +216,12 @@ export async function installVendoredPackage(context, options) {
       archiveCachePath = path.join(resolvedSource.cacheRoot, resolvedSource.assetName)
 
       if (context.downloadCacheEnabled) {
-        const restoredArchivePath = await restoreVendoredArchiveFromCache(
-          archiveCachePath,
-          archivePath
-        )
+        const restoredArchivePath = await restoreVendoredArchiveFromCache(archiveCachePath, archivePath)
         if (restoredArchivePath) {
           return buildVendoredInstallResult(resolvedSource, {
             installMode,
             archivePath: restoredArchivePath,
-            archiveFormat
+            archiveFormat,
           })
         }
       }
@@ -265,21 +236,17 @@ export async function installVendoredPackage(context, options) {
     return buildVendoredInstallResult(resolvedSource, {
       installMode,
       archivePath,
-      archiveFormat
+      archiveFormat,
     })
   }
 
   if (context.downloadCacheEnabled) {
-    const restoredEntrypoint = await restoreVendoredPackageFromCache(
-      preferredSource.cacheRoot,
-      options.prefixRoot,
-      options.entrypointRelativePath
-    )
+    const restoredEntrypoint = await restoreVendoredPackageFromCache(preferredSource.cacheRoot, options.prefixRoot, options.entrypointRelativePath)
     if (restoredEntrypoint) {
       return buildVendoredInstallResult(preferredSource, {
         installMode,
         entrypointPath: restoredEntrypoint,
-        archiveFormat
+        archiveFormat,
       })
     }
   }
@@ -292,16 +259,9 @@ export async function installVendoredPackage(context, options) {
     let extractedRoot
 
     try {
-      extractedRoot = await downloadAndExtractVendoredPackage(
-        resolvedSource,
-        stagingRoot,
-        extractRoot
-      )
+      extractedRoot = await downloadAndExtractVendoredPackage(resolvedSource, stagingRoot, extractRoot)
     } catch (error) {
-      const fallbackSource = await resolveFallbackVendoredAssetSource(
-        preferredSource,
-        error
-      )
+      const fallbackSource = await resolveFallbackVendoredAssetSource(preferredSource, error)
 
       if (!fallbackSource) {
         throw error
@@ -310,25 +270,17 @@ export async function installVendoredPackage(context, options) {
       resolvedSource = fallbackSource
 
       if (context.downloadCacheEnabled) {
-        const restoredEntrypoint = await restoreVendoredPackageFromCache(
-          resolvedSource.cacheRoot,
-          options.prefixRoot,
-          options.entrypointRelativePath
-        )
+        const restoredEntrypoint = await restoreVendoredPackageFromCache(resolvedSource.cacheRoot, options.prefixRoot, options.entrypointRelativePath)
         if (restoredEntrypoint) {
           return buildVendoredInstallResult(resolvedSource, {
             installMode,
             entrypointPath: restoredEntrypoint,
-            archiveFormat
+            archiveFormat,
           })
         }
       }
 
-      extractedRoot = await downloadAndExtractVendoredPackage(
-        resolvedSource,
-        stagingRoot,
-        extractRoot
-      )
+      extractedRoot = await downloadAndExtractVendoredPackage(resolvedSource, stagingRoot, extractRoot)
     }
 
     await replaceDirectory(extractedRoot, options.prefixRoot)
@@ -342,7 +294,7 @@ export async function installVendoredPackage(context, options) {
     return buildVendoredInstallResult(resolvedSource, {
       installMode,
       entrypointPath,
-      archiveFormat
+      archiveFormat,
     })
   } finally {
     await rm(stagingRoot, { recursive: true, force: true })
@@ -395,7 +347,7 @@ child.on("error", (error) => {
   process.exit(1)
 })
 `,
-    "utf8"
+    "utf8",
   )
   await makeExecutable(filePath)
   return filePath
@@ -452,7 +404,7 @@ export function runManagedCommand(command, args, options = {}) {
     const child = spawn(command, args, {
       env: options.env,
       cwd: options.cwd,
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: ["ignore", "pipe", "pipe"],
     })
     let stdout = ""
     let stderr = ""
@@ -470,24 +422,19 @@ export function runManagedCommand(command, args, options = {}) {
         return
       }
 
-      reject(
-        new Error(
-          `Managed command failed: ${command} ${args.join(" ")} (code=${code ?? "null"}, signal=${signal ?? "null"})\n${stderr || stdout}`.trim()
-        )
-      )
+      reject(new Error(`Managed command failed: ${command} ${args.join(" ")} (code=${code ?? "null"}, signal=${signal ?? "null"})\n${stderr || stdout}`.trim()))
     })
   })
 }
 
 function parseGitHubRepositoryConfig(repositoryValue, baseUrlValue) {
   const trimmedRepository = String(repositoryValue || "").trim()
-  const repository =
-    trimmedRepository.startsWith("https://github.com/")
-      ? trimmedRepository
-          .replace(/^https:\/\/github\.com\//u, "")
-          .replace(/\.git$/u, "")
-          .replace(/\/+$/u, "")
-      : trimmedRepository
+  const repository = trimmedRepository.startsWith("https://github.com/")
+    ? trimmedRepository
+        .replace(/^https:\/\/github\.com\//u, "")
+        .replace(/\.git$/u, "")
+        .replace(/\/+$/u, "")
+    : trimmedRepository
 
   if (!/^[^/]+\/[^/]+$/u.test(repository)) {
     throw new Error(`Invalid vendored GitHub repository: ${trimmedRepository}`)
@@ -495,7 +442,7 @@ function parseGitHubRepositoryConfig(repositoryValue, baseUrlValue) {
 
   return {
     repository,
-    baseUrl: String(baseUrlValue || "https://github.com").replace(/\/+$/u, "")
+    baseUrl: String(baseUrlValue || "https://github.com").replace(/\/+$/u, ""),
   }
 }
 
@@ -518,7 +465,7 @@ function createVendoredAssetSource(options) {
     releaseTag: options.releaseTag,
     platform: options.platform,
     arch: options.arch,
-    archiveFormat: options.archiveFormat
+    archiveFormat: options.archiveFormat,
   })
 
   return {
@@ -526,30 +473,15 @@ function createVendoredAssetSource(options) {
     baseUrl: options.baseUrl,
     releaseTag: options.releaseTag,
     releaseName: options.releaseTag.replace(/^v/u, ""),
-    releaseUrl: buildVendoredReleaseUrl(
-      options.baseUrl,
-      options.repository,
-      options.releaseTag
-    ),
+    releaseUrl: buildVendoredReleaseUrl(options.baseUrl, options.repository, options.releaseTag),
     packageName: options.packageName,
     platform: options.platform,
     arch: options.arch,
     archiveFormat: options.archiveFormat,
     assetName,
-    assetUrl: buildVendoredAssetUrl(
-      options.baseUrl,
-      options.repository,
-      options.releaseTag,
-      assetName
-    ),
+    assetUrl: buildVendoredAssetUrl(options.baseUrl, options.repository, options.releaseTag, assetName),
     downloadCacheDir: options.downloadCacheDir,
-    cacheRoot: path.join(
-      options.downloadCacheDir,
-      "vendored",
-      options.packageName,
-      options.releaseTag,
-      `${options.platform}-${options.arch}`
-    )
+    cacheRoot: path.join(options.downloadCacheDir, "vendored", options.packageName, options.releaseTag, `${options.platform}-${options.arch}`),
   }
 }
 
@@ -561,12 +493,14 @@ function buildVendoredInstallResult(source, extra = {}) {
     releaseUrl: source.releaseUrl,
     releaseAssetName: source.assetName,
     releaseAssetUrl: source.assetUrl,
-    ...extra
+    ...extra,
   }
 }
 
 function normalizeVendoredReleaseVersion(releaseTag) {
-  const normalized = String(releaseTag || "").trim().replace(/^v/u, "")
+  const normalized = String(releaseTag || "")
+    .trim()
+    .replace(/^v/u, "")
   if (!normalized) {
     throw new Error(`Invalid vendored release tag: ${String(releaseTag)}`)
   }
@@ -644,9 +578,7 @@ async function downloadVendoredAsset(url, destinationPath) {
       }
     }
 
-    await new Promise((resolve, reject) =>
-      file.end((error) => (error ? reject(error) : resolve()))
-    )
+    await new Promise((resolve, reject) => file.end((error) => (error ? reject(error) : resolve())))
   } finally {
     reader.releaseLock()
   }
@@ -655,11 +587,7 @@ async function downloadVendoredAsset(url, destinationPath) {
 async function downloadAndExtractVendoredPackage(source, stagingRoot, extractRoot) {
   const archivePath = path.join(stagingRoot, source.assetName)
   await downloadVendoredAsset(source.assetUrl, archivePath)
-  return await extractVendoredArchive(
-    archivePath,
-    extractRoot,
-    source.archiveFormat === "zip" ? "zip" : "tar.gz"
-  )
+  return await extractVendoredArchive(archivePath, extractRoot, source.archiveFormat === "zip" ? "zip" : "tar.gz")
 }
 
 async function resolveFallbackVendoredAssetSource(preferredSource, error) {
@@ -667,10 +595,7 @@ async function resolveFallbackVendoredAssetSource(preferredSource, error) {
     return null
   }
 
-  const releases = await listVendoredReleases(
-    preferredSource.baseUrl,
-    preferredSource.repository
-  )
+  const releases = await listVendoredReleases(preferredSource.baseUrl, preferredSource.repository)
 
   for (const release of releases) {
     const releaseTag = typeof release?.tag_name === "string" ? release.tag_name.trim() : ""
@@ -686,15 +611,9 @@ async function resolveFallbackVendoredAssetSource(preferredSource, error) {
       platform: preferredSource.platform,
       arch: preferredSource.arch,
       archiveFormat: preferredSource.archiveFormat,
-      downloadCacheDir: preferredSource.downloadCacheDir
+      downloadCacheDir: preferredSource.downloadCacheDir,
     })
-    const assetNames = Array.isArray(release.assets)
-      ? new Set(
-          release.assets
-            .map((asset) => (typeof asset?.name === "string" ? asset.name : ""))
-            .filter(Boolean)
-        )
-      : new Set()
+    const assetNames = Array.isArray(release.assets) ? new Set(release.assets.map((asset) => (typeof asset?.name === "string" ? asset.name : "")).filter(Boolean)) : new Set()
 
     if (assetNames.has(candidate.assetName)) {
       return candidate
@@ -706,13 +625,11 @@ async function resolveFallbackVendoredAssetSource(preferredSource, error) {
 
 async function listVendoredReleases(baseUrl, repository) {
   const response = await globalThis.fetch(buildVendoredReleasesApiUrl(baseUrl, repository), {
-    headers: buildVendoredReleaseApiHeaders()
+    headers: buildVendoredReleaseApiHeaders(),
   })
 
   if (!response.ok) {
-    throw new Error(
-      `Failed to query vendored releases for ${repository}: HTTP ${response.status}`
-    )
+    throw new Error(`Failed to query vendored releases for ${repository}: HTTP ${response.status}`)
   }
 
   const releases = await response.json()
@@ -740,23 +657,17 @@ function buildVendoredReleasesApiUrl(baseUrl, repository) {
 }
 
 function buildVendoredReleaseApiHeaders() {
-  const token =
-    process.env.GITHUB_TOKEN?.trim() ||
-    process.env.GH_TOKEN?.trim() ||
-    process.env.HAGISCRIPT_GITHUB_TOKEN?.trim()
+  const token = process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim() || process.env.HAGISCRIPT_GITHUB_TOKEN?.trim()
 
   return {
     Accept: "application/vnd.github+json",
     "User-Agent": "hagiscript-vendored-runtime",
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 }
 
 function isVendoredAssetMissingError(error) {
-  return Boolean(
-    error instanceof Error &&
-      /Failed to download vendored asset .*: HTTP 404$/u.test(error.message.trim())
-  )
+  return Boolean(error instanceof Error && /Failed to download vendored asset .*: HTTP 404$/u.test(error.message.trim()))
 }
 
 async function extractVendoredArchive(archivePath, stagingDirectory, archiveKind) {
@@ -773,9 +684,7 @@ async function extractVendoredArchive(archivePath, stagingDirectory, archiveKind
   const directories = entries.filter((entry) => entry.isDirectory())
 
   if (directories.length !== 1) {
-    throw new Error(
-      `Expected exactly one extracted vendored root in ${stagingDirectory}, found ${directories.length}.`
-    )
+    throw new Error(`Expected exactly one extracted vendored root in ${stagingDirectory}, found ${directories.length}.`)
   }
 
   return path.join(stagingDirectory, directories[0].name)
@@ -802,11 +711,7 @@ async function extractTarGzWithNode(archivePath, destination) {
   const tarPath = `${archivePath}.tar`
 
   try {
-    await pipeline(
-      createReadStream(archivePath),
-      createGunzip(),
-      createWriteStream(tarPath)
-    )
+    await pipeline(createReadStream(archivePath), createGunzip(), createWriteStream(tarPath))
     await extractTarBuffer(await readFile(tarPath), destination)
   } finally {
     await rm(tarPath, { force: true }).catch(() => undefined)
@@ -823,10 +728,7 @@ async function extractTarBuffer(buffer, destination) {
     }
 
     const name = header.toString("utf8", 0, 100).replace(/\0.*$/u, "")
-    const sizeText = header
-      .toString("utf8", 124, 136)
-      .replace(/\0.*$/u, "")
-      .trim()
+    const sizeText = header.toString("utf8", 124, 136).replace(/\0.*$/u, "").trim()
     const typeFlag = header.toString("utf8", 156, 157)
     const size = parseInt(sizeText || "0", 8)
     const outputPath = safeArchiveJoin(destination, name)
@@ -846,12 +748,7 @@ function safeArchiveJoin(root, entryName) {
   const normalized = path.join(root, entryName)
   const relativePath = path.relative(root, normalized)
 
-  if (
-    !entryName ||
-    relativePath.startsWith("..") ||
-    relativePath.includes(`${path.sep}..${path.sep}`) ||
-    path.isAbsolute(entryName)
-  ) {
+  if (!entryName || relativePath.startsWith("..") || relativePath.includes(`${path.sep}..${path.sep}`) || path.isAbsolute(entryName)) {
     throw new Error(`Vendored archive entry escapes the extraction root: ${entryName}`)
   }
 
@@ -872,7 +769,7 @@ async function replaceDirectory(sourceDirectory, targetDirectory) {
       recursive: true,
       force: false,
       errorOnExist: true,
-      preserveTimestamps: true
+      preserveTimestamps: true,
     })
     await rm(sourceDirectory, { recursive: true, force: true })
   }
@@ -894,7 +791,7 @@ async function restoreVendoredPackageFromCache(cacheRoot, prefixRoot, entrypoint
   await cp(cacheRoot, prefixRoot, {
     recursive: true,
     force: false,
-    errorOnExist: true
+    errorOnExist: true,
   })
 
   const entrypointPath = path.join(prefixRoot, entrypointRelativePath)
@@ -922,14 +819,12 @@ async function storeDirectoryInCache(sourceDirectory, cacheDirectory) {
     }
   }
 
-  const temporaryDirectory = `${cacheDirectory}.tmp-${process.pid}-${Date.now()}-${Math.random()
-    .toString(16)
-    .slice(2)}`
+  const temporaryDirectory = `${cacheDirectory}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
   await ensureDirectory(path.dirname(cacheDirectory))
   await cp(sourceDirectory, temporaryDirectory, {
     recursive: true,
     force: false,
-    errorOnExist: true
+    errorOnExist: true,
   })
 
   try {
@@ -970,13 +865,11 @@ async function storeFileInCache(sourcePath, cachePath) {
     }
   }
 
-  const temporaryPath = `${cachePath}.tmp-${process.pid}-${Date.now()}-${Math.random()
-    .toString(16)
-    .slice(2)}`
+  const temporaryPath = `${cachePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
   await ensureDirectory(path.dirname(cachePath))
   await cp(sourcePath, temporaryPath, {
     force: false,
-    errorOnExist: true
+    errorOnExist: true,
   })
 
   try {
@@ -991,21 +884,11 @@ async function storeFileInCache(sourcePath, cachePath) {
 }
 
 function isMissingPathError(error) {
-  return Boolean(
-    error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error.code === "ENOENT" || error.code === "ENOTDIR")
-  )
+  return Boolean(error && typeof error === "object" && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR"))
 }
 
 function isAlreadyCachedError(error) {
-  return Boolean(
-    error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error.code === "EEXIST" || error.code === "ENOTEMPTY")
-  )
+  return Boolean(error && typeof error === "object" && "code" in error && (error.code === "EEXIST" || error.code === "ENOTEMPTY"))
 }
 
 function isCrossDeviceRenameError(error) {

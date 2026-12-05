@@ -12,18 +12,10 @@ import {
   type ManagedServerInstallResult,
   type ManagedServerListResult,
   type ManagedServerRemoveVersionResult,
-  type ManagedServerUseVersionResult
+  type ManagedServerUseVersionResult,
 } from "../runtime/server-manager.js"
-import {
-  getManagedServerConfig,
-  setManagedServerConfig,
-  type ManagedServerConfigResult
-} from "../runtime/server-config.js"
-import {
-  renderManagedPm2EnvironmentText,
-  renderManagedPm2StatusText,
-  type ManagedPm2CommandResult
-} from "../runtime/pm2-manager.js"
+import { getManagedServerConfig, setManagedServerConfig, type ManagedServerConfigResult } from "../runtime/server-config.js"
+import { renderManagedPm2EnvironmentText, renderManagedPm2StatusText, type ManagedPm2CommandResult } from "../runtime/pm2-manager.js"
 
 interface ServerBaseOptions {
   fromManifest?: string
@@ -72,13 +64,9 @@ interface ServerInstallOptions extends ServerBaseOptions {
 type ServerLifecycleAction = "start" | "restart" | "stop" | "status" | "env"
 
 export function registerServerCommands(program: Command): void {
-  const server = program
-    .command("server")
-    .description("install and operate the managed hagicode server")
+  const server = program.command("server").description("install and operate the managed hagicode server")
 
-  const serverConfig = server
-    .command("config")
-    .description("query and update persisted managed server configuration")
+  const serverConfig = server.command("config").description("query and update persisted managed server configuration")
 
   serverConfig
     .command("get")
@@ -90,14 +78,10 @@ export function registerServerCommands(program: Command): void {
       try {
         const result = await getManagedServerConfig({
           manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
-          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root")
+          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerConfigText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerConfigText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -116,19 +100,15 @@ export function registerServerCommands(program: Command): void {
         const result = await setManagedServerConfig(
           {
             host: options.host?.trim(),
-            port: options.port
+            port: options.port,
           },
           {
             manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
-            runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root")
-          }
+            runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
+          },
         )
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerConfigText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerConfigText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -142,23 +122,10 @@ export function registerServerCommands(program: Command): void {
     .option("--archive <path>", "install from a local server zip archive")
     .option("--package-dir <path>", "install the newest matching server archive from a local directory")
     .option("--url <url>", "download the server archive from a direct URL")
-    .option(
-      "--index-url <url>",
-      "resolve the server archive from an HTTP index document"
-    )
-    .option(
-      "--index-channel <name>",
-      "prefer versions listed under the given index channel"
-    )
-    .option(
-      "--index-version <version>",
-      "use an explicit version from the HTTP index"
-    )
-    .option(
-      "--github-repo <owner/repo>",
-      "GitHub repository containing released server archives",
-      "HagiCode-org/releases"
-    )
+    .option("--index-url <url>", "resolve the server archive from an HTTP index document")
+    .option("--index-channel <name>", "prefer versions listed under the given index channel")
+    .option("--index-version <version>", "use an explicit version from the HTTP index")
+    .option("--github-repo <owner/repo>", "GitHub repository containing released server archives", "HagiCode-org/releases")
     .option("--tag <tag>", "GitHub release tag to download", "latest")
     .option("--asset <name>", "exact archive asset name to install")
     .option("--force", "reinstall runtime dependencies and the server runtime component")
@@ -190,14 +157,10 @@ export function registerServerCommands(program: Command): void {
           downloadCache: options.downloadCache,
           downloadCacheDir: validatePathOption(options.downloadCacheDir, "--download-cache-dir"),
           githubToken: validateTokenOption(options.githubToken),
-          logger: (message) => process.stdout.write(`${message}\n`)
+          logger: (message) => process.stdout.write(`${message}\n`),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerInstallText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerInstallText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -213,14 +176,10 @@ export function registerServerCommands(program: Command): void {
       try {
         const result = await listManagedServerVersions({
           manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
-          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root")
+          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerVersionListText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerVersionListText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -238,14 +197,10 @@ export function registerServerCommands(program: Command): void {
         const result = await useManagedServerVersion({
           version: validateVersionOption(version, "<version>")!,
           manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
-          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root")
+          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerUseText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerUseText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -263,14 +218,10 @@ export function registerServerCommands(program: Command): void {
         const result = await removeManagedServerInstalledVersion({
           version: validateVersionOption(version, "<version>")!,
           manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
-          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root")
+          runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderManagedServerRemoveText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedServerRemoveText(result)}\n`)
       } catch (error) {
         command.error(formatServerError(error), { exitCode: 1 })
       }
@@ -282,14 +233,8 @@ export function registerServerCommands(program: Command): void {
       .description(serverLifecycleDescription(action))
       .option("--from-manifest <path>", "override the default runtime manifest")
       .option("--runtime-root <path>", "managed runtime root override")
-      .option(
-        "--instance <name>",
-        "override the manifest-defined PM2 instance identifier used to namespace the managed server app name"
-      )
-      .option(
-        "--external-node-path <path>",
-        "Node executable PM2 uses instead of the managed or PATH Node (authoritative when given)"
-      )
+      .option("--instance <name>", "override the manifest-defined PM2 instance identifier used to namespace the managed server app name")
+      .option("--external-node-path <path>", "Node executable PM2 uses instead of the managed or PATH Node (authoritative when given)")
       .option("--json", "emit machine-readable JSON output")
       .action(async (options: ServerBaseOptions, command: Command) => {
         try {
@@ -298,13 +243,9 @@ export function registerServerCommands(program: Command): void {
               manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
               runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
               instanceName: validateInstanceName(options.instance),
-              externalNodePath: validatePathOption(options.externalNodePath, "--external-node-path")
+              externalNodePath: validatePathOption(options.externalNodePath, "--external-node-path"),
             })
-            process.stdout.write(
-              options.json
-                ? `${JSON.stringify(result, null, 2)}\n`
-                : `${renderManagedPm2EnvironmentText(result)}\n`
-            )
+            process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedPm2EnvironmentText(result)}\n`)
             return
           }
 
@@ -312,13 +253,9 @@ export function registerServerCommands(program: Command): void {
             manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
             runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
             instanceName: validateInstanceName(options.instance),
-            externalNodePath: validatePathOption(options.externalNodePath, "--external-node-path")
+            externalNodePath: validatePathOption(options.externalNodePath, "--external-node-path"),
           })
-          process.stdout.write(
-            options.json
-              ? `${JSON.stringify(result, null, 2)}\n`
-              : `${renderManagedPm2StatusText(result)}\n`
-          )
+          process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedPm2StatusText(result)}\n`)
         } catch (error) {
           command.error(formatServerError(error), { exitCode: 1 })
         }
@@ -333,7 +270,7 @@ async function runServerLifecycleAction(
     runtimeRoot?: string
     instanceName?: string
     externalNodePath?: string
-  }
+  },
 ): Promise<ManagedPm2CommandResult> {
   switch (action) {
     case "start":
@@ -362,7 +299,7 @@ function renderManagedServerInstallText(result: ManagedServerInstallResult): str
     `Changed runtime components: ${result.runtimeLifecycle.changedComponents.join(", ") || "(none)"}`,
     `PM2 ensured: ${result.pm2.ensured ? "yes" : "no"}`,
     `Runtime ready: ${result.runtimeState.ready ? "yes" : "no"}`,
-    ...(result.runtimeLifecycle.logFilePath ? [`Log: ${result.runtimeLifecycle.logFilePath}`] : [])
+    ...(result.runtimeLifecycle.logFilePath ? [`Log: ${result.runtimeLifecycle.logFilePath}`] : []),
   ].join("\n")
 }
 
@@ -374,13 +311,7 @@ function renderManagedServerVersionListText(result: ManagedServerListResult): st
     `State path: ${result.statePath}`,
     ...(result.versions.length === 0
       ? ["Installed versions: (none)"]
-      : [
-          "Installed versions:",
-          ...result.versions.map(
-            (entry) =>
-              `  - ${entry.version}${entry.active ? " (active)" : ""} -> ${entry.installPath}`
-          )
-        ])
+      : ["Installed versions:", ...result.versions.map((entry) => `  - ${entry.version}${entry.active ? " (active)" : ""} -> ${entry.installPath}`)]),
   ].join("\n")
 }
 
@@ -389,7 +320,7 @@ function renderManagedServerUseText(result: ManagedServerUseVersionResult): stri
     "Managed server version activated.",
     `Previous active version: ${result.previousActiveVersion ?? "(none)"}`,
     `Active version: ${result.activeVersion}`,
-    `State path: ${result.statePath}`
+    `State path: ${result.statePath}`,
   ].join("\n")
 }
 
@@ -399,19 +330,14 @@ function renderManagedServerRemoveText(result: ManagedServerRemoveVersionResult)
     `Removed version: ${result.removedVersion}`,
     `Removed path: ${result.removedPath}`,
     `Active version: ${result.activeVersion ?? "(none)"}`,
-    `State path: ${result.statePath}`
+    `State path: ${result.statePath}`,
   ].join("\n")
 }
 
 function renderManagedServerConfigText(result: ManagedServerConfigResult): string {
-  return [
-    "Managed server config.",
-    `Host: ${result.host}`,
-    `Port: ${result.port}`,
-    `ASPNETCORE_URLS: ${result.aspNetCoreUrls}`,
-    `Source: ${result.source}`,
-    `Config path: ${result.configPath}`
-  ].join("\n")
+  return ["Managed server config.", `Host: ${result.host}`, `Port: ${result.port}`, `ASPNETCORE_URLS: ${result.aspNetCoreUrls}`, `Source: ${result.source}`, `Config path: ${result.configPath}`].join(
+    "\n",
+  )
 }
 
 function serverLifecycleDescription(action: ServerLifecycleAction): string {
@@ -429,10 +355,7 @@ function serverLifecycleDescription(action: ServerLifecycleAction): string {
   }
 }
 
-function validatePathOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validatePathOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -463,10 +386,7 @@ function parsePortOption(value: string): number {
   return port
 }
 
-function validateUrlOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validateUrlOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -530,10 +450,7 @@ function validateAssetOption(value: string | undefined): string | undefined {
   return normalized
 }
 
-function validateVersionOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validateVersionOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }

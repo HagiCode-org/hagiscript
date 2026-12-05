@@ -1,14 +1,14 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vite-plus/test"
 import {
   createInitialManagedServerVersionState,
   listManagedServerVersions,
   readManagedServerVersionState,
   registerManagedServerVersion,
   removeManagedServerVersion,
-  setActiveManagedServerVersion
+  setActiveManagedServerVersion,
 } from "../runtime/server-version-state.js"
 
 describe("managed server version state", () => {
@@ -17,9 +17,7 @@ describe("managed server version state", () => {
     const statePath = path.join(directory, "versions-state.json")
 
     try {
-      await expect(readManagedServerVersionState(statePath)).resolves.toEqual(
-        createInitialManagedServerVersionState()
-      )
+      await expect(readManagedServerVersionState(statePath)).resolves.toEqual(createInitialManagedServerVersionState())
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -37,8 +35,8 @@ describe("managed server version state", () => {
         source: {
           kind: "local-archive",
           locator: "/tmp/hagicode-1.2.3-linux-x64-nort.zip",
-          assetName: "hagicode-1.2.3-linux-x64-nort.zip"
-        }
+          assetName: "hagicode-1.2.3-linux-x64-nort.zip",
+        },
       })
       await registerManagedServerVersion(
         statePath,
@@ -49,18 +47,15 @@ describe("managed server version state", () => {
           source: {
             kind: "http-index",
             locator: "https://index.hagicode.com/server/index.json@1.2.10",
-            assetName: "hagicode-1.2.10-linux-x64-nort.zip"
-          }
+            assetName: "hagicode-1.2.10-linux-x64-nort.zip",
+          },
         },
-        { activate: false }
+        { activate: false },
       )
 
       await setActiveManagedServerVersion(statePath, "1.2.10")
 
-      await expect(listManagedServerVersions(statePath)).resolves.toEqual([
-        expect.objectContaining({ version: "1.2.10", active: true }),
-        expect.objectContaining({ version: "1.2.3", active: false })
-      ])
+      await expect(listManagedServerVersions(statePath)).resolves.toEqual([expect.objectContaining({ version: "1.2.10", active: true }), expect.objectContaining({ version: "1.2.3", active: false })])
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -78,13 +73,11 @@ describe("managed server version state", () => {
         source: {
           kind: "local-archive",
           locator: "/tmp/hagicode-1.2.3-linux-x64-nort.zip",
-          assetName: "hagicode-1.2.3-linux-x64-nort.zip"
-        }
+          assetName: "hagicode-1.2.3-linux-x64-nort.zip",
+        },
       })
 
-      await expect(removeManagedServerVersion(statePath, "1.2.3")).rejects.toThrow(
-        "currently active"
-      )
+      await expect(removeManagedServerVersion(statePath, "1.2.3")).rejects.toThrow("currently active")
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

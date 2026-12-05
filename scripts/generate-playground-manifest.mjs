@@ -18,25 +18,11 @@ const resolvedManifestPath = resolve(repoRoot, manifestPath)
 
 await execa(
   "npm",
-  [
-    "run",
-    "dev",
-    "--",
-    "manifest",
-    "init",
-    manifestPath,
-    "--runtime-root",
-    runtimeRoot,
-    "--npm-package-version",
-    "@github/copilot=1.0.47",
-    "--server-active-version",
-    "0.1.0-beta.60",
-    "--force"
-  ],
+  ["run", "dev", "--", "manifest", "init", manifestPath, "--runtime-root", runtimeRoot, "--npm-package-version", "@github/copilot=1.0.47", "--server-active-version", "0.1.0-beta.60", "--force"],
   {
     cwd: repoRoot,
-    stdio: "inherit"
-  }
+    stdio: "inherit",
+  },
 )
 
 const parsed = parse(await readFile(resolvedManifestPath, "utf8"))
@@ -47,35 +33,30 @@ if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
 parsed.runtime = {
   ...(parsed.runtime ?? {}),
   name: "hagicode-runtime-playground",
-  hagicodeInstance: instanceName
+  hagicodeInstance: instanceName,
 }
 
 const components = Array.isArray(parsed.components) ? parsed.components : []
 
 function patchComponentPm2Env(name, extraEnv) {
-  const component = components.find(
-    (c) => c && typeof c === "object" && c.name === name
-  )
+  const component = components.find((c) => c && typeof c === "object" && c.name === name)
   if (!component || typeof component !== "object" || Array.isArray(component)) {
     return
   }
-  const existingEnv =
-    component.pm2 && typeof component.pm2 === "object" && !Array.isArray(component.pm2)
-      ? (component.pm2.env ?? {})
-      : {}
+  const existingEnv = component.pm2 && typeof component.pm2 === "object" && !Array.isArray(component.pm2) ? (component.pm2.env ?? {}) : {}
   component.pm2 = {
     ...(component.pm2 ?? {}),
-    env: { ...existingEnv, ...extraEnv }
+    env: { ...existingEnv, ...extraEnv },
   }
 }
 
 patchComponentPm2Env("server", {
   ASPNETCORE_ENVIRONMENT: "Production",
-  ASPNETCORE_URLS: `http://127.0.0.1:${serverPort}`
+  ASPNETCORE_URLS: `http://127.0.0.1:${serverPort}`,
 })
 
 patchComponentPm2Env("code-server", {
-  CODE_SERVER_BIND_PORT: codeServerPort
+  CODE_SERVER_BIND_PORT: codeServerPort,
 })
 
 await mkdir(dirname(resolvedManifestPath), { recursive: true })

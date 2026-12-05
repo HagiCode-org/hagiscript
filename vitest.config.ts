@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus"
 
 export default defineConfig({
   test: {
@@ -7,6 +7,6 @@ export default defineConfig({
     maxWorkers: 4,
     execArgv: ["--max-old-space-size=2048"],
     environment: "node",
-    include: ["src/__tests__/**/*.test.ts"]
-  }
-});
+    include: ["src/__tests__/**/*.test.ts"],
+  },
+})

@@ -8,7 +8,7 @@ import {
   runManagedPm2Command,
   type ManagedPm2CommandResult,
   type ManagedPm2EnvironmentResult,
-  type ManagedPm2ServiceName
+  type ManagedPm2ServiceName,
 } from "./pm2-manager.js"
 import { loadRuntimeManifest, type LoadedRuntimeManifest, type RuntimeComponentDefinition } from "./runtime-manifest.js"
 import {
@@ -18,12 +18,9 @@ import {
   getVersionedRuntimeComponentRoot,
   sanitizeRuntimeComponentVersionSegment,
   resolveRuntimePaths,
-  type ResolvedRuntimePaths
+  type ResolvedRuntimePaths,
 } from "./runtime-paths.js"
-import {
-  createBundledSevenZipExtractor,
-  type SevenZipExtractor
-} from "./seven-zip-extract.js"
+import { createBundledSevenZipExtractor, type SevenZipExtractor } from "./seven-zip-extract.js"
 
 export type DedicatedComponentName = "code_server"
 export type DedicatedComponentAction = "exact" | "start" | "stop" | "restart" | "status" | "env" | "logs"
@@ -89,11 +86,7 @@ interface ComponentServiceManagerDependencies {
   createSevenZipExtractor: () => SevenZipExtractor
 }
 
-export type ComponentServiceResult =
-  | ComponentLifecycleEnvelope
-  | ComponentEnvironmentEnvelope
-  | ComponentExactEnvelope
-  | ComponentLogsEnvelope
+export type ComponentServiceResult = ComponentLifecycleEnvelope | ComponentEnvironmentEnvelope | ComponentExactEnvelope | ComponentLogsEnvelope
 
 export interface ComponentLifecycleEnvelope {
   component: DedicatedComponentName
@@ -142,8 +135,8 @@ const COMPONENT_DEFINITIONS: Record<DedicatedComponentName, ComponentServiceDefi
     displayName: "code-server",
     archiveFileName: "code-server.7z",
     payloadEntrypointRelativePath: join("out", "node", "entry.js"),
-    logFileName: "code-server.log"
-  }
+    logFileName: "code-server.log",
+  },
 }
 
 const DEFAULT_LOG_LINES = 100
@@ -156,18 +149,18 @@ const defaultDependencies: ComponentServiceManagerDependencies = {
   resolveManagedPm2Environment,
   renderManagedPm2StatusText,
   renderManagedPm2EnvironmentText,
-  createSevenZipExtractor: () => createBundledSevenZipExtractor()
+  createSevenZipExtractor: () => createBundledSevenZipExtractor(),
 }
 
 export async function executeComponentServiceAction(
   component: DedicatedComponentName,
   action: DedicatedComponentAction,
   options: ComponentServiceCommandOptions = {},
-  dependencies: Partial<ComponentServiceManagerDependencies> = {}
+  dependencies: Partial<ComponentServiceManagerDependencies> = {},
 ): Promise<ComponentServiceResult> {
   const resolvedDependencies = {
     ...defaultDependencies,
-    ...dependencies
+    ...dependencies,
   }
   const definition = resolveComponentServiceDefinition(component)
 
@@ -189,10 +182,8 @@ export async function executeComponentServiceAction(
         action,
         componentRootOverride: runtime.versionedRoot,
         ...(options.consumer ? { consumer: options.consumer } : {}),
-        ...(options.dependencyManagementMode
-          ? { dependencyManagementMode: options.dependencyManagementMode }
-          : {}),
-        ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {})
+        ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
+        ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {}),
       })
 
       return {
@@ -200,7 +191,7 @@ export async function executeComponentServiceAction(
         service: definition.service,
         action,
         ok: true,
-        status
+        status,
       }
     }
     case "env": {
@@ -210,10 +201,8 @@ export async function executeComponentServiceAction(
         service: definition.service,
         componentRootOverride: runtime.versionedRoot,
         ...(options.consumer ? { consumer: options.consumer } : {}),
-        ...(options.dependencyManagementMode
-          ? { dependencyManagementMode: options.dependencyManagementMode }
-          : {}),
-        ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {})
+        ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
+        ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {}),
       })
 
       return {
@@ -221,7 +210,7 @@ export async function executeComponentServiceAction(
         service: definition.service,
         action,
         ok: true,
-        environment
+        environment,
       }
     }
     case "logs": {
@@ -237,7 +226,7 @@ export async function executeComponentServiceAction(
         target: "component",
         targetPath,
         requestedLines,
-        lines
+        lines,
       }
     }
   }
@@ -245,12 +234,12 @@ export async function executeComponentServiceAction(
 
 export function renderComponentServiceResultText(
   result: ComponentServiceResult,
-  dependencies: Partial<Pick<ComponentServiceManagerDependencies, "renderManagedPm2StatusText" | "renderManagedPm2EnvironmentText">> = {}
+  dependencies: Partial<Pick<ComponentServiceManagerDependencies, "renderManagedPm2StatusText" | "renderManagedPm2EnvironmentText">> = {},
 ): string {
   const resolvedDependencies = {
     renderManagedPm2StatusText,
     renderManagedPm2EnvironmentText,
-    ...dependencies
+    ...dependencies,
   }
 
   switch (result.action) {
@@ -262,13 +251,10 @@ export function renderComponentServiceResultText(
         `Version: ${result.version}`,
         `Archive: ${result.archivePath}`,
         `Extracted runtime: ${result.extractedRuntimeRoot}`,
-        `Current root: ${result.currentRoot}`
+        `Current root: ${result.currentRoot}`,
       ].join("\n")
     case "env":
-      return [
-        `Component: ${result.component}`,
-        resolvedDependencies.renderManagedPm2EnvironmentText(result.environment)
-      ].join("\n")
+      return [`Component: ${result.component}`, resolvedDependencies.renderManagedPm2EnvironmentText(result.environment)].join("\n")
     case "logs":
       return [
         `Component: ${result.component}`,
@@ -277,90 +263,64 @@ export function renderComponentServiceResultText(
         `Target: ${result.target}`,
         `Target path: ${result.targetPath}`,
         `Requested lines: ${result.requestedLines}`,
-        ...(result.lines.length > 0 ? result.lines : ["(no log lines yet)"])
+        ...(result.lines.length > 0 ? result.lines : ["(no log lines yet)"]),
       ].join("\n")
     default:
-      return [
-        `Component: ${result.component}`,
-        resolvedDependencies.renderManagedPm2StatusText(result.status)
-      ].join("\n")
+      return [`Component: ${result.component}`, resolvedDependencies.renderManagedPm2StatusText(result.status)].join("\n")
   }
 }
 
 export function parseDedicatedComponentLinesOption(value: string): number {
   const normalized = value.trim()
   if (!/^\d+$/u.test(normalized)) {
-    throw new Error(
-      `--lines must be a positive integer between 1 and ${MAX_COMPONENT_LOG_LINES}.`
-    )
+    throw new Error(`--lines must be a positive integer between 1 and ${MAX_COMPONENT_LOG_LINES}.`)
   }
 
   const parsed = Number.parseInt(normalized, 10)
   if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_COMPONENT_LOG_LINES) {
-    throw new Error(
-      `--lines must be a positive integer between 1 and ${MAX_COMPONENT_LOG_LINES}.`
-    )
+    throw new Error(`--lines must be a positive integer between 1 and ${MAX_COMPONENT_LOG_LINES}.`)
   }
 
   return parsed
 }
 
-export function resolveComponentServiceDefinition(
-  component: DedicatedComponentName
-): ComponentServiceDefinition {
+export function resolveComponentServiceDefinition(component: DedicatedComponentName): ComponentServiceDefinition {
   return COMPONENT_DEFINITIONS[component]
 }
 
 async function exactComponentRuntime(
   definition: ComponentServiceDefinition,
   options: ComponentServiceCommandOptions,
-  dependencies: ComponentServiceManagerDependencies
+  dependencies: ComponentServiceManagerDependencies,
 ): Promise<ComponentExactEnvelope> {
   const manifest = await dependencies.loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = dependencies.resolveRuntimePaths(manifest, {
-    runtimeRoot: options.runtimeRoot
+    runtimeRoot: options.runtimeRoot,
   })
   const manifestComponent = manifest.componentMap.get(definition.manifestComponentName)
 
   if (!manifestComponent) {
-    throw new Error(
-      `Runtime manifest does not define the ${definition.service} component required by hagiscript ${definition.component}.`
-    )
+    throw new Error(`Runtime manifest does not define the ${definition.service} component required by hagiscript ${definition.component}.`)
   }
 
   if (manifestComponent.bundledInstallMode !== "archive-7z-only") {
-    throw new Error(
-      `hagiscript ${definition.component} exact requires bundledInstallMode=archive-7z-only for ${definition.service}.`
-    )
+    throw new Error(`hagiscript ${definition.component} exact requires bundledInstallMode=archive-7z-only for ${definition.service}.`)
   }
 
   const packagedRoot = getComponentManagedRoot(paths, manifestComponent.name)
   const packagedMarker = await readPackagedComponentMarker(packagedRoot)
   const archivePath = resolveArchivePath(definition, packagedRoot, packagedMarker)
-  await assertPathExists(
-    archivePath,
-    `Managed ${definition.displayName} archive is missing: ${archivePath}. Run \`hagiscript runtime install\` first.`
-  )
+  await assertPathExists(archivePath, `Managed ${definition.displayName} archive is missing: ${archivePath}. Run \`hagiscript runtime install\` first.`)
 
   if (packagedMarker?.archiveFormat && packagedMarker.archiveFormat !== "7z") {
-    throw new Error(
-      `Managed ${definition.displayName} archive ${archivePath} is not a .7z payload. Received ${packagedMarker.archiveFormat}.`
-    )
+    throw new Error(`Managed ${definition.displayName} archive ${archivePath} is not a .7z payload. Received ${packagedMarker.archiveFormat}.`)
   }
 
   const version = resolveComponentVersion(manifestComponent, packagedMarker)
   const versionedRoot = getVersionedRuntimeComponentRoot(paths, definition.directoryName, version)
   const currentRoot = join(versionedRoot, "current")
-  const runtimeDataHome = getComponentRuntimeDataHome(
-    paths,
-    manifestComponent.name,
-    manifestComponent.runtimeDataDir
-  )
-  const logsDirectory = getComponentLogsDirectory(
-    paths,
-    manifestComponent.name,
-    manifestComponent.runtimeDataDir
-  )
+  const runtimeDataHome = getComponentRuntimeDataHome(paths, manifestComponent.name, manifestComponent.runtimeDataDir)
+  const logsDirectory = getComponentLogsDirectory(paths, manifestComponent.name, manifestComponent.runtimeDataDir)
   const stateFilePath = getExtractedRuntimeStatePath(runtimeDataHome)
 
   if (!(await pathExists(join(currentRoot, definition.payloadEntrypointRelativePath)))) {
@@ -369,10 +329,7 @@ async function exactComponentRuntime(
 
     try {
       await extractor.extract(archivePath, stagingRoot)
-      const payloadRoot = await locateExtractedPayloadRoot(
-        stagingRoot,
-        definition.payloadEntrypointRelativePath
-      )
+      const payloadRoot = await locateExtractedPayloadRoot(stagingRoot, definition.payloadEntrypointRelativePath)
       await rm(currentRoot, { recursive: true, force: true })
       await mkdir(versionedRoot, { recursive: true })
       await cp(payloadRoot, currentRoot, { recursive: true, force: true })
@@ -391,7 +348,7 @@ async function exactComponentRuntime(
     versionedRoot,
     currentRoot,
     archivePath,
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
   })
 
   return {
@@ -402,48 +359,34 @@ async function exactComponentRuntime(
     version,
     archivePath,
     extractedRuntimeRoot: versionedRoot,
-    currentRoot
+    currentRoot,
   }
 }
 
 async function resolveExtractedRuntime(
   definition: ComponentServiceDefinition,
   options: ComponentServiceCommandOptions,
-  dependencies: ComponentServiceManagerDependencies
+  dependencies: ComponentServiceManagerDependencies,
 ): Promise<ResolvedExtractedRuntime> {
   const manifest = await dependencies.loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = dependencies.resolveRuntimePaths(manifest, {
-    runtimeRoot: options.runtimeRoot
+    runtimeRoot: options.runtimeRoot,
   })
   const manifestComponent = manifest.componentMap.get(definition.manifestComponentName)
 
   if (!manifestComponent) {
-    throw new Error(
-      `Runtime manifest does not define the ${definition.service} component required by hagiscript ${definition.component}.`
-    )
+    throw new Error(`Runtime manifest does not define the ${definition.service} component required by hagiscript ${definition.component}.`)
   }
 
   const packagedRoot = getComponentManagedRoot(paths, manifestComponent.name)
   const packagedMarker = await readPackagedComponentMarker(packagedRoot)
   const version = resolveComponentVersion(manifestComponent, packagedMarker)
-  const runtimeDataHome = getComponentRuntimeDataHome(
-    paths,
-    manifestComponent.name,
-    manifestComponent.runtimeDataDir
-  )
-  const logsDirectory = getComponentLogsDirectory(
-    paths,
-    manifestComponent.name,
-    manifestComponent.runtimeDataDir
-  )
+  const runtimeDataHome = getComponentRuntimeDataHome(paths, manifestComponent.name, manifestComponent.runtimeDataDir)
+  const logsDirectory = getComponentLogsDirectory(paths, manifestComponent.name, manifestComponent.runtimeDataDir)
   const stateFilePath = getExtractedRuntimeStatePath(runtimeDataHome)
   const storedState = await readExtractedRuntimeState(stateFilePath)
-  const versionedRoot =
-    storedState?.version === version
-      ? storedState.versionedRoot
-      : getVersionedRuntimeComponentRoot(paths, definition.directoryName, version)
-  const currentRoot =
-    storedState?.version === version ? storedState.currentRoot : join(versionedRoot, "current")
+  const versionedRoot = storedState?.version === version ? storedState.versionedRoot : getVersionedRuntimeComponentRoot(paths, definition.directoryName, version)
+  const currentRoot = storedState?.version === version ? storedState.currentRoot : join(versionedRoot, "current")
   const archivePath = storedState?.archivePath || resolveArchivePath(definition, packagedRoot, packagedMarker)
 
   await assertExtractedRuntimeReady(definition, versionedRoot, currentRoot)
@@ -460,14 +403,11 @@ async function resolveExtractedRuntime(
     packagedRoot,
     runtimeDataHome,
     logsDirectory,
-    stateFilePath
+    stateFilePath,
   }
 }
 
-async function locateExtractedPayloadRoot(
-  extractRoot: string,
-  payloadEntrypointRelativePath: string
-): Promise<string> {
+async function locateExtractedPayloadRoot(extractRoot: string, payloadEntrypointRelativePath: string): Promise<string> {
   if (await pathExists(join(extractRoot, payloadEntrypointRelativePath))) {
     return extractRoot
   }
@@ -493,16 +433,10 @@ async function locateExtractedPayloadRoot(
     }
   }
 
-  throw new Error(
-    `Extracted runtime payload does not contain ${payloadEntrypointRelativePath} under ${extractRoot}.`
-  )
+  throw new Error(`Extracted runtime payload does not contain ${payloadEntrypointRelativePath} under ${extractRoot}.`)
 }
 
-function resolveArchivePath(
-  definition: ComponentServiceDefinition,
-  packagedRoot: string,
-  marker: PackagedComponentMarker | null
-): string {
+function resolveArchivePath(definition: ComponentServiceDefinition, packagedRoot: string, marker: PackagedComponentMarker | null): string {
   if (marker?.archivePath?.trim()) {
     return resolve(marker.archivePath)
   }
@@ -510,16 +444,10 @@ function resolveArchivePath(
   return join(packagedRoot, "archives", definition.archiveFileName)
 }
 
-function resolveComponentVersion(
-  component: RuntimeComponentDefinition,
-  marker: PackagedComponentMarker | null
-): string {
-  const rawVersion =
-    marker?.version?.trim() || component.version?.trim() || component.channelVersion?.trim()
+function resolveComponentVersion(component: RuntimeComponentDefinition, marker: PackagedComponentMarker | null): string {
+  const rawVersion = marker?.version?.trim() || component.version?.trim() || component.channelVersion?.trim()
   if (!rawVersion) {
-    throw new Error(
-      `Managed runtime component ${component.name} does not expose a concrete version for extracted-runtime activation.`
-    )
+    throw new Error(`Managed runtime component ${component.name} does not expose a concrete version for extracted-runtime activation.`)
   }
 
   return sanitizeRuntimeComponentVersionSegment(rawVersion)
@@ -545,9 +473,7 @@ async function readRecentLines(filePath: string, lines: number): Promise<string[
   }
 }
 
-async function readPackagedComponentMarker(
-  packagedRoot: string
-): Promise<PackagedComponentMarker | null> {
+async function readPackagedComponentMarker(packagedRoot: string): Promise<PackagedComponentMarker | null> {
   const markerPath = join(packagedRoot, ".hagicode-runtime.json")
   try {
     return JSON.parse(await readFile(markerPath, "utf8")) as PackagedComponentMarker
@@ -556,16 +482,11 @@ async function readPackagedComponentMarker(
       return null
     }
 
-    throw new Error(
-      `Failed to read packaged runtime marker ${markerPath}: ${error instanceof Error ? error.message : String(error)}`,
-      error instanceof Error ? { cause: error } : undefined
-    )
+    throw new Error(`Failed to read packaged runtime marker ${markerPath}: ${error instanceof Error ? error.message : String(error)}`, error instanceof Error ? { cause: error } : undefined)
   }
 }
 
-async function readExtractedRuntimeState(
-  stateFilePath: string
-): Promise<StoredExtractedRuntimeState | null> {
+async function readExtractedRuntimeState(stateFilePath: string): Promise<StoredExtractedRuntimeState | null> {
   try {
     return JSON.parse(await readFile(stateFilePath, "utf8")) as StoredExtractedRuntimeState
   } catch (error) {
@@ -573,17 +494,11 @@ async function readExtractedRuntimeState(
       return null
     }
 
-    throw new Error(
-      `Failed to read extracted runtime state ${stateFilePath}: ${error instanceof Error ? error.message : String(error)}`,
-      error instanceof Error ? { cause: error } : undefined
-    )
+    throw new Error(`Failed to read extracted runtime state ${stateFilePath}: ${error instanceof Error ? error.message : String(error)}`, error instanceof Error ? { cause: error } : undefined)
   }
 }
 
-async function writeExtractedRuntimeState(
-  stateFilePath: string,
-  state: StoredExtractedRuntimeState
-): Promise<void> {
+async function writeExtractedRuntimeState(stateFilePath: string, state: StoredExtractedRuntimeState): Promise<void> {
   await writeFile(stateFilePath, `${JSON.stringify(state, null, 2)}\n`, "utf8")
 }
 
@@ -591,22 +506,12 @@ function getExtractedRuntimeStatePath(runtimeDataHome: string): string {
   return join(runtimeDataHome, "extracted-runtime.json")
 }
 
-async function assertExtractedRuntimeReady(
-  definition: ComponentServiceDefinition,
-  versionedRoot: string,
-  currentRoot: string
-): Promise<void> {
-  await assertPathExists(
-    versionedRoot,
-    `Managed ${definition.displayName} extracted runtime is missing: ${versionedRoot}. Run \`hagiscript ${definition.component} exact\` first.`
-  )
-  await assertPathExists(
-    currentRoot,
-    `Managed ${definition.displayName} extracted runtime root is missing: ${currentRoot}. Run \`hagiscript ${definition.component} exact\` first.`
-  )
+async function assertExtractedRuntimeReady(definition: ComponentServiceDefinition, versionedRoot: string, currentRoot: string): Promise<void> {
+  await assertPathExists(versionedRoot, `Managed ${definition.displayName} extracted runtime is missing: ${versionedRoot}. Run \`hagiscript ${definition.component} exact\` first.`)
+  await assertPathExists(currentRoot, `Managed ${definition.displayName} extracted runtime root is missing: ${currentRoot}. Run \`hagiscript ${definition.component} exact\` first.`)
   await assertPathExists(
     join(currentRoot, definition.payloadEntrypointRelativePath),
-    `Managed ${definition.displayName} extracted runtime is invalid: ${join(currentRoot, definition.payloadEntrypointRelativePath)} is missing. Re-run \`hagiscript ${definition.component} exact\`.`
+    `Managed ${definition.displayName} extracted runtime is invalid: ${join(currentRoot, definition.payloadEntrypointRelativePath)} is missing. Re-run \`hagiscript ${definition.component} exact\`.`,
   )
 }
 
@@ -632,7 +537,5 @@ async function pathExists(pathValue: string): Promise<boolean> {
 }
 
 function isMissingPathError(error: unknown): boolean {
-  return Boolean(
-    error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "ENOENT"
-  )
+  return Boolean(error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "ENOENT")
 }

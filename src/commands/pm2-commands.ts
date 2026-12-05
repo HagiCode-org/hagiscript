@@ -6,7 +6,7 @@ import {
   runManagedPm2Command,
   supportedPm2Services,
   type ManagedPm2Action,
-  type ManagedPm2ServiceName
+  type ManagedPm2ServiceName,
 } from "../runtime/pm2-manager.js"
 
 interface Pm2CommandOptions {
@@ -26,57 +26,39 @@ export function registerPm2Commands(program: Command): void {
     .argument("<action>", "pm2 action", parseManagedPm2Action)
     .option("--from-manifest <path>", "override the default runtime manifest")
     .option("--runtime-root <path>", "managed runtime root override")
-    .option(
-      "--external-node-path <path>",
-      "Node executable PM2 uses instead of the managed or PATH Node (authoritative when given)"
-    )
+    .option("--external-node-path <path>", "Node executable PM2 uses instead of the managed or PATH Node (authoritative when given)")
     .option("--json", "emit machine-readable JSON output")
-    .action(
-      async (
-        service: ManagedPm2ServiceName,
-        action: ManagedPm2CliAction,
-        options: Pm2CommandOptions,
-        command: Command
-      ) => {
-        try {
-          const manifestPath = validatePathOption(options.fromManifest, "--from-manifest")
-          const runtimeRoot = validatePathOption(options.runtimeRoot, "--runtime-root")
-          const externalNodePath = validatePathOption(options.externalNodePath, "--external-node-path")
+    .action(async (service: ManagedPm2ServiceName, action: ManagedPm2CliAction, options: Pm2CommandOptions, command: Command) => {
+      try {
+        const manifestPath = validatePathOption(options.fromManifest, "--from-manifest")
+        const runtimeRoot = validatePathOption(options.runtimeRoot, "--runtime-root")
+        const externalNodePath = validatePathOption(options.externalNodePath, "--external-node-path")
 
-          if (action === "env") {
-            const result = await resolveManagedPm2Environment({
-              manifestPath,
-              runtimeRoot,
-              service,
-              externalNodePath
-            })
-
-            process.stdout.write(
-              options.json
-                ? `${JSON.stringify(result, null, 2)}\n`
-                : `${renderManagedPm2EnvironmentText(result)}\n`
-            )
-            return
-          }
-
-          const result = await runManagedPm2Command({
+        if (action === "env") {
+          const result = await resolveManagedPm2Environment({
             manifestPath,
             runtimeRoot,
             service,
-            action,
-            externalNodePath
+            externalNodePath,
           })
 
-          process.stdout.write(
-            options.json
-              ? `${JSON.stringify(result, null, 2)}\n`
-              : `${renderManagedPm2StatusText(result)}\n`
-          )
-        } catch (error) {
-          command.error(formatPm2Error(error), { exitCode: 1 })
+          process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedPm2EnvironmentText(result)}\n`)
+          return
         }
+
+        const result = await runManagedPm2Command({
+          manifestPath,
+          runtimeRoot,
+          service,
+          action,
+          externalNodePath,
+        })
+
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderManagedPm2StatusText(result)}\n`)
+      } catch (error) {
+        command.error(formatPm2Error(error), { exitCode: 1 })
       }
-    )
+    })
 }
 
 function parseManagedPm2Service(value: string): ManagedPm2ServiceName {
@@ -84,32 +66,18 @@ function parseManagedPm2Service(value: string): ManagedPm2ServiceName {
     return value as ManagedPm2ServiceName
   }
 
-  throw new InvalidArgumentError(
-    `Unsupported managed PM2 service "${value}". Supported services: ${supportedPm2Services.join(", ")}.`
-  )
+  throw new InvalidArgumentError(`Unsupported managed PM2 service "${value}". Supported services: ${supportedPm2Services.join(", ")}.`)
 }
 
 function parseManagedPm2Action(value: string): ManagedPm2CliAction {
-  if (
-    value === "start" ||
-    value === "stop" ||
-    value === "restart" ||
-    value === "delete" ||
-    value === "status" ||
-    value === "env"
-  ) {
+  if (value === "start" || value === "stop" || value === "restart" || value === "delete" || value === "status" || value === "env") {
     return value
   }
 
-  throw new InvalidArgumentError(
-    `Unsupported PM2 action "${value}". Supported actions: start, stop, restart, delete, status, env.`
-  )
+  throw new InvalidArgumentError(`Unsupported PM2 action "${value}". Supported actions: start, stop, restart, delete, status, env.`)
 }
 
-function validatePathOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validatePathOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }

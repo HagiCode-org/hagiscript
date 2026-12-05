@@ -11,10 +11,7 @@ export async function extractZipArchive(archivePath, destination) {
   const nativeFailures = []
 
   if (process.platform === "win32") {
-    const nativeResult = await tryExtractZipArchiveWithNativeTools(
-      archivePath,
-      resolvedDestination
-    )
+    const nativeResult = await tryExtractZipArchiveWithNativeTools(archivePath, resolvedDestination)
     if (nativeResult.success) {
       return
     }
@@ -24,17 +21,12 @@ export async function extractZipArchive(archivePath, destination) {
 
   try {
     await extractZip(archivePath, {
-      dir: resolvedDestination
+      dir: resolvedDestination,
     })
   } catch (error) {
     const archiveError = error instanceof Error ? error : new Error(String(error))
-    const nativeSummary =
-      nativeFailures.length > 0
-        ? ` Native attempts: ${nativeFailures.join(" | ")}.`
-        : ""
-    throw new Error(
-      `Failed to extract zip archive ${archivePath}: ${archiveError.message}.${nativeSummary}`
-    )
+    const nativeSummary = nativeFailures.length > 0 ? ` Native attempts: ${nativeFailures.join(" | ")}.` : ""
+    throw new Error(`Failed to extract zip archive ${archivePath}: ${archiveError.message}.${nativeSummary}`)
   }
 }
 
@@ -42,12 +34,7 @@ async function tryExtractZipArchiveWithNativeTools(archivePath, destination) {
   const failures = []
 
   for (const command of windowsTarCommands) {
-    const result = await tryRunZipExtractionCommand(command, [
-      "-xf",
-      archivePath,
-      "-C",
-      destination
-    ])
+    const result = await tryRunZipExtractionCommand(command, ["-xf", archivePath, "-C", destination])
     if (result.success) {
       return { success: true, failures }
     }
@@ -55,13 +42,7 @@ async function tryExtractZipArchiveWithNativeTools(archivePath, destination) {
   }
 
   for (const command of windowsPowerShellCommands) {
-    const result = await tryRunZipExtractionCommand(command, [
-      "-NoLogo",
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      buildExpandArchiveCommand(archivePath, destination)
-    ])
+    const result = await tryRunZipExtractionCommand(command, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", buildExpandArchiveCommand(archivePath, destination)])
     if (result.success) {
       return { success: true, failures }
     }
@@ -78,7 +59,7 @@ async function tryRunZipExtractionCommand(command, args) {
   } catch (error) {
     return {
       success: false,
-      failure: formatCommandFailure(command, error)
+      failure: formatCommandFailure(command, error),
     }
   }
 }
@@ -105,7 +86,7 @@ function runCommand(command, args) {
   return new Promise((resolveCommand, rejectCommand) => {
     const child = spawn(command, args, {
       stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true
+      windowsHide: true,
     })
     let stdout = ""
     let stderr = ""
@@ -123,13 +104,7 @@ function runCommand(command, args) {
         return
       }
 
-      rejectCommand(
-        new Error(
-          `${command} exited with code ${code ?? "unknown"}${
-            signal ? ` (signal=${signal})` : ""
-          }: ${(stderr || stdout).trim() || "unknown error"}`
-        )
-      )
+      rejectCommand(new Error(`${command} exited with code ${code ?? "unknown"}${signal ? ` (signal=${signal})` : ""}: ${(stderr || stdout).trim() || "unknown error"}`))
     })
   })
 }

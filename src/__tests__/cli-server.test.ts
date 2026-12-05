@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 const serverManagerMocks = vi.hoisted(() => ({
   installManagedServer: vi.fn(async () => ({
@@ -6,7 +6,7 @@ const serverManagerMocks = vi.hoisted(() => ({
       kind: "github-release",
       locator: "HagiCode-org/releases@v1.2.3",
       version: "v1.2.3",
-      assetName: "hagicode-1.2.3-linux-x64-nort.zip"
+      assetName: "hagicode-1.2.3-linux-x64-nort.zip",
     },
     installedVersion: "1.2.3",
     activeVersion: "1.2.3",
@@ -17,15 +17,15 @@ const serverManagerMocks = vi.hoisted(() => ({
     runtimeLifecycle: {
       paths: { root: "/tmp/runtime-root" },
       changedComponents: ["node", "dotnet"],
-      logFilePath: "/tmp/runtime-root/runtime-data/logs/install.log"
+      logFilePath: "/tmp/runtime-root/runtime-data/logs/install.log",
     },
     runtimeState: {
-      ready: true
+      ready: true,
     },
     pm2: {
       ensured: true,
-      versionRange: "*"
-    }
+      versionRange: "*",
+    },
   })),
   startManagedServer: vi.fn(async () => ({
     service: "server",
@@ -45,7 +45,7 @@ const serverManagerMocks = vi.hoisted(() => ({
     pid: 4242,
     stdout: "[]",
     stderr: "",
-    launchStrategy: "released-service"
+    launchStrategy: "released-service",
   })),
   restartManagedServer: vi.fn(),
   stopManagedServer: vi.fn(),
@@ -59,24 +59,24 @@ const serverManagerMocks = vi.hoisted(() => ({
         source: {
           kind: "github-release",
           locator: "HagiCode-org/releases@v1.2.3",
-          assetName: "hagicode-1.2.3-linux-x64-nort.zip"
+          assetName: "hagicode-1.2.3-linux-x64-nort.zip",
         },
-        active: true
-      }
+        active: true,
+      },
     ],
     statePath: "/tmp/runtime-root/runtime-data/server/versions-state.json",
-    sharedDataRoot: "/tmp/runtime-root/runtime-data/server"
+    sharedDataRoot: "/tmp/runtime-root/runtime-data/server",
   })),
   useManagedServerVersion: vi.fn(async () => ({
     previousActiveVersion: "1.2.2",
     activeVersion: "1.2.3",
-    statePath: "/tmp/runtime-root/runtime-data/server/versions-state.json"
+    statePath: "/tmp/runtime-root/runtime-data/server/versions-state.json",
   })),
   removeManagedServerInstalledVersion: vi.fn(async () => ({
     activeVersion: "1.2.3",
     removedVersion: "1.2.2",
     removedPath: "/tmp/runtime-root/program/server/versions/1.2.2",
-    statePath: "/tmp/runtime-root/runtime-data/server/versions-state.json"
+    statePath: "/tmp/runtime-root/runtime-data/server/versions-state.json",
   })),
   getManagedServerStatus: vi.fn(async () => ({
     service: "server",
@@ -96,7 +96,7 @@ const serverManagerMocks = vi.hoisted(() => ({
     pid: 4242,
     stdout: "[]",
     stderr: "",
-    launchStrategy: "released-service"
+    launchStrategy: "released-service",
   })),
   resolveManagedServerStartupEnvironment: vi.fn(async () => ({
     service: "server",
@@ -110,7 +110,7 @@ const serverManagerMocks = vi.hoisted(() => ({
     args: [],
     env: {
       HAGICODE_RUNTIME_HOME: "/tmp/runtime-root/program",
-      hagicode_instance: "demo"
+      hagicode_instance: "demo",
     },
     pathKey: "PATH",
     pathEntries: ["/tmp/runtime-root/program/bin"],
@@ -121,8 +121,8 @@ const serverManagerMocks = vi.hoisted(() => ({
     pm2Home: "/tmp/runtime-root/runtime-data/server/.pm2",
     pm2Binary: "/tmp/runtime-root/runtime-data/npm/bin/pm2",
     nodePath: "/tmp/runtime-root/program/components/node/bin/node",
-    launchStrategy: "released-service"
-  }))
+    launchStrategy: "released-service",
+  })),
 }))
 
 const pm2ManagerMocks = vi.hoisted(() => ({
@@ -130,7 +130,7 @@ const pm2ManagerMocks = vi.hoisted(() => ({
   renderManagedPm2EnvironmentText: vi.fn(() => "server env output"),
   supportedPm2Services: ["server", "code-server"],
   runManagedPm2Command: vi.fn(),
-  resolveManagedPm2Environment: vi.fn()
+  resolveManagedPm2Environment: vi.fn(),
 }))
 
 const serverConfigMocks = vi.hoisted(() => ({
@@ -139,15 +139,15 @@ const serverConfigMocks = vi.hoisted(() => ({
     port: 39150,
     aspNetCoreUrls: "http://127.0.0.1:39150",
     configPath: "/tmp/runtime-root/runtime-data/server/config/server-config.json",
-    source: "config-file"
+    source: "config-file",
   })),
   setManagedServerConfig: vi.fn(async () => ({
     host: "0.0.0.0",
     port: 39160,
     aspNetCoreUrls: "http://0.0.0.0:39160",
     configPath: "/tmp/runtime-root/runtime-data/server/config/server-config.json",
-    source: "config-file"
-  }))
+    source: "config-file",
+  })),
 }))
 
 vi.mock("../runtime/server-manager.js", () => serverManagerMocks)
@@ -188,7 +188,7 @@ describe("server CLI commands", () => {
       "^7.0.0",
       "--registry-mirror",
       "https://registry.npmmirror.com/",
-      "--force"
+      "--force",
     ])
 
     expect(serverManagerMocks.installManagedServer).toHaveBeenCalledWith(
@@ -197,12 +197,10 @@ describe("server CLI commands", () => {
         packageDirectory: "/tmp/packages",
         pm2Version: "^7.0.0",
         registryMirror: "https://registry.npmmirror.com/",
-        force: true
-      })
+        force: true,
+      }),
     )
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain(
-      "Server install complete."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain("Server install complete.")
 
     stdout.mockRestore()
   })
@@ -222,7 +220,7 @@ describe("server CLI commands", () => {
       "--index-channel",
       "stable",
       "--index-version",
-      "1.2.3"
+      "1.2.3",
     ])
 
     expect(serverManagerMocks.installManagedServer).toHaveBeenCalledWith(
@@ -230,8 +228,8 @@ describe("server CLI commands", () => {
         runtimeRoot: "/tmp/runtime-root",
         indexUrl: "https://index.example.com/hagicode/index.json",
         indexChannel: "stable",
-        indexVersion: "1.2.3"
-      })
+        indexVersion: "1.2.3",
+      }),
     )
 
     stdout.mockRestore()
@@ -240,25 +238,14 @@ describe("server CLI commands", () => {
   it("passes the explicit instance into server env resolution", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "env",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--instance",
-      "demo"
-    ])
+    await runCli(["node", "hagiscript", "server", "env", "--runtime-root", "/tmp/runtime-root", "--instance", "demo"])
 
     expect(serverManagerMocks.resolveManagedServerStartupEnvironment).toHaveBeenCalledWith({
       manifestPath: undefined,
       runtimeRoot: "/tmp/runtime-root",
-      instanceName: "demo"
+      instanceName: "demo",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain(
-      "server env output"
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain("server env output")
 
     stdout.mockRestore()
   })
@@ -266,29 +253,14 @@ describe("server CLI commands", () => {
   it("forwards --external-node-path to server start, status and env", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "start",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--external-node-path",
-      "/opt/node/bin/node"
-    ])
-    expect(serverManagerMocks.startManagedServer).toHaveBeenLastCalledWith(
-      expect.objectContaining({ externalNodePath: "/opt/node/bin/node" })
-    )
+    await runCli(["node", "hagiscript", "server", "start", "--runtime-root", "/tmp/runtime-root", "--external-node-path", "/opt/node/bin/node"])
+    expect(serverManagerMocks.startManagedServer).toHaveBeenLastCalledWith(expect.objectContaining({ externalNodePath: "/opt/node/bin/node" }))
 
     await runCli(["node", "hagiscript", "server", "status", "--external-node-path", "/opt/node/bin/node"])
-    expect(serverManagerMocks.getManagedServerStatus).toHaveBeenLastCalledWith(
-      expect.objectContaining({ externalNodePath: "/opt/node/bin/node" })
-    )
+    expect(serverManagerMocks.getManagedServerStatus).toHaveBeenLastCalledWith(expect.objectContaining({ externalNodePath: "/opt/node/bin/node" }))
 
     await runCli(["node", "hagiscript", "server", "env", "--external-node-path", "/opt/node/bin/node"])
-    expect(serverManagerMocks.resolveManagedServerStartupEnvironment).toHaveBeenLastCalledWith(
-      expect.objectContaining({ externalNodePath: "/opt/node/bin/node" })
-    )
+    expect(serverManagerMocks.resolveManagedServerStartupEnvironment).toHaveBeenLastCalledWith(expect.objectContaining({ externalNodePath: "/opt/node/bin/node" }))
 
     stdout.mockRestore()
   })
@@ -305,7 +277,7 @@ describe("server CLI commands", () => {
 
   it.each([
     ["an empty value", ""],
-    ["a null byte", "/opt/node\0/bin/node"]
+    ["a null byte", "/opt/node\0/bin/node"],
   ])("rejects %s for --external-node-path before any lifecycle action", async (_label, value) => {
     const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never)
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true)
@@ -324,22 +296,13 @@ describe("server CLI commands", () => {
   it("lists installed server versions", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "list",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "server", "list", "--runtime-root", "/tmp/runtime-root"])
 
     expect(serverManagerMocks.listManagedServerVersions).toHaveBeenCalledWith({
       manifestPath: undefined,
-      runtimeRoot: "/tmp/runtime-root"
+      runtimeRoot: "/tmp/runtime-root",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain(
-      "Managed server versions."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain("Managed server versions.")
 
     stdout.mockRestore()
   })
@@ -347,24 +310,14 @@ describe("server CLI commands", () => {
   it("activates an installed server version", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "use",
-      "1.2.3",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "server", "use", "1.2.3", "--runtime-root", "/tmp/runtime-root"])
 
     expect(serverManagerMocks.useManagedServerVersion).toHaveBeenCalledWith({
       version: "1.2.3",
       manifestPath: undefined,
-      runtimeRoot: "/tmp/runtime-root"
+      runtimeRoot: "/tmp/runtime-root",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain(
-      "Managed server version activated."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain("Managed server version activated.")
 
     stdout.mockRestore()
   })
@@ -372,24 +325,14 @@ describe("server CLI commands", () => {
   it("removes an installed server version", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "remove",
-      "1.2.2",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "server", "remove", "1.2.2", "--runtime-root", "/tmp/runtime-root"])
 
     expect(serverManagerMocks.removeManagedServerInstalledVersion).toHaveBeenCalledWith({
       version: "1.2.2",
       manifestPath: undefined,
-      runtimeRoot: "/tmp/runtime-root"
+      runtimeRoot: "/tmp/runtime-root",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain(
-      "Managed server version removed."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain("Managed server version removed.")
 
     stdout.mockRestore()
   })
@@ -397,23 +340,13 @@ describe("server CLI commands", () => {
   it("reads managed server config", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "config",
-      "get",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "server", "config", "get", "--runtime-root", "/tmp/runtime-root"])
 
     expect(serverConfigMocks.getManagedServerConfig).toHaveBeenCalledWith({
       manifestPath: undefined,
-      runtimeRoot: "/tmp/runtime-root"
+      runtimeRoot: "/tmp/runtime-root",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain(
-      "Managed server config."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain("Managed server config.")
 
     stdout.mockRestore()
   })
@@ -421,33 +354,19 @@ describe("server CLI commands", () => {
   it("updates managed server config", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "server",
-      "config",
-      "set",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--host",
-      "0.0.0.0",
-      "--port",
-      "39160"
-    ])
+    await runCli(["node", "hagiscript", "server", "config", "set", "--runtime-root", "/tmp/runtime-root", "--host", "0.0.0.0", "--port", "39160"])
 
     expect(serverConfigMocks.setManagedServerConfig).toHaveBeenCalledWith(
       {
         host: "0.0.0.0",
-        port: 39160
+        port: 39160,
       },
       {
         manifestPath: undefined,
-        runtimeRoot: "/tmp/runtime-root"
-      }
+        runtimeRoot: "/tmp/runtime-root",
+      },
     )
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain(
-      "ASPNETCORE_URLS: http://0.0.0.0:39160"
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("\n")).toContain("ASPNETCORE_URLS: http://0.0.0.0:39160")
 
     stdout.mockRestore()
   })

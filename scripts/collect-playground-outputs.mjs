@@ -11,75 +11,26 @@ const runtimeRoot = "./playground/runtime-root"
 
 await execa("pnpm", ["run", "playground:manifest:generate"], {
   cwd: repoRoot,
-  stdio: "inherit"
+  stdio: "inherit",
 })
 
 const commands = [
   {
     outputPath: join(outputsRoot, "runtime-state.json"),
-    command: [
-      "npm",
-      "run",
-      "dev",
-      "--",
-      "runtime",
-      "state",
-      "--from-manifest",
-      manifestPath,
-      "--runtime-root",
-      runtimeRoot,
-      "--json"
-    ]
+    command: ["npm", "run", "dev", "--", "runtime", "state", "--from-manifest", manifestPath, "--runtime-root", runtimeRoot, "--json"],
   },
   {
     outputPath: join(outputsRoot, "server-status.json"),
-    command: [
-      "npm",
-      "run",
-      "dev",
-      "--",
-      "server",
-      "status",
-      "--from-manifest",
-      manifestPath,
-      "--runtime-root",
-      runtimeRoot,
-      "--json"
-    ]
+    command: ["npm", "run", "dev", "--", "server", "status", "--from-manifest", manifestPath, "--runtime-root", runtimeRoot, "--json"],
   },
   {
     outputPath: join(outputsRoot, "server-env.json"),
-    command: [
-      "npm",
-      "run",
-      "dev",
-      "--",
-      "server",
-      "env",
-      "--from-manifest",
-      manifestPath,
-      "--runtime-root",
-      runtimeRoot,
-      "--json"
-    ]
+    command: ["npm", "run", "dev", "--", "server", "env", "--from-manifest", manifestPath, "--runtime-root", runtimeRoot, "--json"],
   },
   {
     outputPath: join(outputsRoot, "code-server-status.json"),
-    command: [
-      "npm",
-      "run",
-      "dev",
-      "--",
-      "pm2",
-      "code-server",
-      "status",
-      "--from-manifest",
-      manifestPath,
-      "--runtime-root",
-      runtimeRoot,
-      "--json"
-    ]
-  }
+    command: ["npm", "run", "dev", "--", "pm2", "code-server", "status", "--from-manifest", manifestPath, "--runtime-root", runtimeRoot, "--json"],
+  },
 ]
 
 await mkdir(outputsRoot, { recursive: true })
@@ -91,7 +42,7 @@ for (const entry of commands) {
   const result = await execa(command, args, {
     cwd: repoRoot,
     reject: false,
-    all: true
+    all: true,
   })
 
   await mkdir(dirname(entry.outputPath), { recursive: true })
@@ -99,9 +50,7 @@ for (const entry of commands) {
 
   if (result.exitCode !== 0) {
     failed = true
-    process.stderr.write(
-      `Failed while collecting ${entry.outputPath}: ${command} ${args.join(" ")} exited with ${result.exitCode}\n`
-    )
+    process.stderr.write(`Failed while collecting ${entry.outputPath}: ${command} ${args.join(" ")} exited with ${result.exitCode}\n`)
     continue
   }
 

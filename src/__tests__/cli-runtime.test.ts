@@ -1,42 +1,42 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 const runtimeManagerMocks = vi.hoisted(() => ({
   installRuntime: vi.fn(async () => ({
     manifest: {
       manifestPath: "/tmp/runtime.yaml",
-      runtime: { name: "fixture-runtime", version: "1.0.0" }
+      runtime: { name: "fixture-runtime", version: "1.0.0" },
     },
     paths: { root: "/tmp/runtime-root" },
     plan: [{ componentName: "alpha" }],
     skipped: [],
-    changedComponents: []
+    changedComponents: [],
   })),
   removeRuntime: vi.fn(async () => ({
     manifest: {
       manifestPath: "/tmp/runtime.yaml",
-      runtime: { name: "fixture-runtime", version: "1.0.0" }
+      runtime: { name: "fixture-runtime", version: "1.0.0" },
     },
     paths: { root: "/tmp/runtime-root" },
     plan: [{ componentName: "alpha" }],
     skipped: [],
     changedComponents: ["alpha"],
-    logFilePath: "/tmp/runtime-root/logs/remove.log"
+    logFilePath: "/tmp/runtime-root/logs/remove.log",
   })),
   updateRuntime: vi.fn(async () => ({
     manifest: {
       manifestPath: "/tmp/runtime.yaml",
-      runtime: { name: "fixture-runtime", version: "1.0.0" }
+      runtime: { name: "fixture-runtime", version: "1.0.0" },
     },
     paths: { root: "/tmp/runtime-root" },
     plan: [{ componentName: "alpha" }],
     skipped: [{ componentName: "beta", reason: "already up to date" }],
-    changedComponents: []
+    changedComponents: [],
   })),
   queryRuntimeState: vi.fn(async () => ({
     runtime: {
       name: "fixture-runtime",
       version: "1.0.0",
-      manifestPath: "/tmp/runtime.yaml"
+      manifestPath: "/tmp/runtime.yaml",
     },
     managedRoot: "/tmp/runtime-root",
     managedPaths: {
@@ -50,7 +50,7 @@ const runtimeManagerMocks = vi.hoisted(() => ({
       npmPrefix: "/tmp/runtime-root/data/npm",
       nodeRuntime: "/tmp/runtime-root/components/node",
       dotnetRuntime: "/tmp/runtime-root/components/dotnet",
-      vendoredRoot: "/tmp/runtime-root/components/services"
+      vendoredRoot: "/tmp/runtime-root/components/services",
     },
     ready: false,
     components: [
@@ -59,12 +59,12 @@ const runtimeManagerMocks = vi.hoisted(() => ({
         type: "bundled-runtime",
         status: "installed",
         version: "1.0.0",
-        managedPaths: ["/tmp/runtime-root/components/services/alpha"]
-      }
+        managedPaths: ["/tmp/runtime-root/components/services/alpha"],
+      },
     ],
-    lastOperation: null
+    lastOperation: null,
   })),
-  renderRuntimeStateText: vi.fn(() => "runtime text output")
+  renderRuntimeStateText: vi.fn(() => "runtime text output"),
 }))
 
 vi.mock("../runtime/runtime-manager.js", () => runtimeManagerMocks)
@@ -87,29 +87,17 @@ describe("runtime CLI commands", () => {
   it("passes lifecycle options to runtime install", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "runtime",
-      "install",
-      "--components",
-      "beta,alpha",
-      "--dry-run",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "runtime", "install", "--components", "beta,alpha", "--dry-run", "--runtime-root", "/tmp/runtime-root"])
 
     expect(runtimeManagerMocks.installRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         components: ["beta", "alpha"],
         dryRun: true,
         runtimeRoot: "/tmp/runtime-root",
-        downloadCache: true
-      })
+        downloadCache: true,
+      }),
     )
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain(
-      "Runtime install complete (dry-run)."
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain("Runtime install complete (dry-run).")
 
     stdout.mockRestore()
   })
@@ -118,24 +106,11 @@ describe("runtime CLI commands", () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
     await runCli(["node", "hagiscript", "runtime", "install", "--runtime-root", "/tmp/runtime-root"])
-    const defaultCall = runtimeManagerMocks.installRuntime.mock.calls.at(-1)?.[0] as
-      | { components?: string[] }
-      | undefined
+    const defaultCall = runtimeManagerMocks.installRuntime.mock.calls.at(-1)?.[0] as { components?: string[] } | undefined
     expect(defaultCall?.components ?? []).toEqual([])
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "runtime",
-      "install",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--components",
-      "node"
-    ])
-    expect(runtimeManagerMocks.installRuntime).toHaveBeenLastCalledWith(
-      expect.objectContaining({ components: ["node"] })
-    )
+    await runCli(["node", "hagiscript", "runtime", "install", "--runtime-root", "/tmp/runtime-root", "--components", "node"])
+    expect(runtimeManagerMocks.installRuntime).toHaveBeenLastCalledWith(expect.objectContaining({ components: ["node"] }))
 
     stdout.mockRestore()
   })
@@ -143,25 +118,14 @@ describe("runtime CLI commands", () => {
   it("passes runtime policy context to lifecycle commands", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "runtime",
-      "install",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--consumer",
-      "desktop-store",
-      "--dependency-management-mode",
-      "external-managed"
-    ])
+    await runCli(["node", "hagiscript", "runtime", "install", "--runtime-root", "/tmp/runtime-root", "--consumer", "desktop-store", "--dependency-management-mode", "external-managed"])
 
     expect(runtimeManagerMocks.installRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         runtimeRoot: "/tmp/runtime-root",
         consumer: "desktop-store",
-        dependencyManagementMode: "external-managed"
-      })
+        dependencyManagementMode: "external-managed",
+      }),
     )
 
     stdout.mockRestore()
@@ -170,24 +134,14 @@ describe("runtime CLI commands", () => {
   it("passes download cache overrides into runtime install", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "runtime",
-      "install",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--no-download-cache",
-      "--download-cache-dir",
-      "/tmp/download-cache"
-    ])
+    await runCli(["node", "hagiscript", "runtime", "install", "--runtime-root", "/tmp/runtime-root", "--no-download-cache", "--download-cache-dir", "/tmp/download-cache"])
 
     expect(runtimeManagerMocks.installRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         runtimeRoot: "/tmp/runtime-root",
         downloadCache: false,
-        downloadCacheDir: "/tmp/download-cache"
-      })
+        downloadCacheDir: "/tmp/download-cache",
+      }),
     )
 
     stdout.mockRestore()
@@ -196,13 +150,7 @@ describe("runtime CLI commands", () => {
   it("prints machine-readable runtime state", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "runtime",
-      "state",
-      "--json"
-    ])
+    await runCli(["node", "hagiscript", "runtime", "state", "--json"])
 
     const output = stdout.mock.calls.map(([value]) => String(value)).join("")
     expect(output).toContain('"managedRoot": "/tmp/runtime-root"')

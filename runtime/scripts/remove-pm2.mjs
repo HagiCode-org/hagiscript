@@ -10,14 +10,10 @@ if (!npmExecPath) {
 }
 
 try {
-  await runManagedCommand(
-    npmExecPath,
-    ["uninstall", "--global", "pm2", "--prefix", context.runtimeNpmPrefix],
-    {
-      env: process.env,
-      cwd: context.runtimeHome
-    }
-  )
+  await runManagedCommand(npmExecPath, ["uninstall", "--global", "pm2", "--prefix", context.runtimeNpmPrefix], {
+    env: process.env,
+    cwd: context.runtimeHome,
+  })
 } catch {
   process.stdout.write(`pm2 uninstall skipped for ${context.runtimeNpmPrefix}\n`)
 }

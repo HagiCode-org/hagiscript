@@ -1,11 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { describe, expect, it } from "vitest"
-import {
-  getManagedServerConfig,
-  setManagedServerConfig
-} from "../runtime/server-config.js"
+import { describe, expect, it } from "vite-plus/test"
+import { getManagedServerConfig, setManagedServerConfig } from "../runtime/server-config.js"
 
 describe("managed server config", () => {
   it("reads default values from manifest when no config file exists", async () => {
@@ -14,15 +11,13 @@ describe("managed server config", () => {
     try {
       const result = await getManagedServerConfig({
         manifestPath: fixture.manifestPath,
-        runtimeRoot: fixture.runtimeRoot
+        runtimeRoot: fixture.runtimeRoot,
       })
 
       expect(result.host).toBe("127.0.0.1")
       expect(result.port).toBe(39150)
       expect(result.aspNetCoreUrls).toBe("http://127.0.0.1:39150")
-      expect(result.configPath).toBe(
-        path.join(fixture.runtimeRoot, "runtime-data", "server", "config", "server-config.json")
-      )
+      expect(result.configPath).toBe(path.join(fixture.runtimeRoot, "runtime-data", "server", "config", "server-config.json"))
       expect(result.source).toBe("manifest-default")
     } finally {
       await rm(fixture.root, { recursive: true, force: true })
@@ -36,18 +31,16 @@ describe("managed server config", () => {
       const saved = await setManagedServerConfig(
         {
           host: "0.0.0.0",
-          port: 39160
+          port: 39160,
         },
         {
           manifestPath: fixture.manifestPath,
-          runtimeRoot: fixture.runtimeRoot
-        }
+          runtimeRoot: fixture.runtimeRoot,
+        },
       )
 
       expect(saved.aspNetCoreUrls).toBe("http://0.0.0.0:39160")
-      expect(saved.configPath).toBe(
-        path.join(fixture.runtimeRoot, "runtime-data", "server", "config", "server-config.json")
-      )
+      expect(saved.configPath).toBe(path.join(fixture.runtimeRoot, "runtime-data", "server", "config", "server-config.json"))
       expect(saved.source).toBe("config-file")
 
       const raw = await readFile(saved.configPath, "utf8")
@@ -56,7 +49,7 @@ describe("managed server config", () => {
 
       const loaded = await getManagedServerConfig({
         manifestPath: fixture.manifestPath,
-        runtimeRoot: fixture.runtimeRoot
+        runtimeRoot: fixture.runtimeRoot,
       })
       expect(loaded.host).toBe("0.0.0.0")
       expect(loaded.port).toBe(39160)
@@ -82,7 +75,7 @@ async function createRuntimeFixture(): Promise<{
     writeFile(path.join(scriptsDir, "install-node.mjs"), "export {}\n", "utf8"),
     writeFile(path.join(scriptsDir, "install-dotnet.mjs"), "export {}\n", "utf8"),
     writeFile(path.join(scriptsDir, "install-server.mjs"), "export {}\n", "utf8"),
-    writeFile(path.join(scriptsDir, "configure-server.mjs"), "export {}\n", "utf8")
+    writeFile(path.join(scriptsDir, "configure-server.mjs"), "export {}\n", "utf8"),
   ])
 
   await writeFile(
@@ -134,12 +127,12 @@ components:
       dllPath: "lib/PCode.Web.dll"
       workingDirectory: "lib"
 `,
-    "utf8"
+    "utf8",
   )
 
   return {
     root,
     runtimeRoot,
-    manifestPath
+    manifestPath,
   }
 }

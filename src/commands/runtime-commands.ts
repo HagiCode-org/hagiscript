@@ -1,13 +1,5 @@
 import { Command, InvalidArgumentError } from "commander"
-import {
-  installRuntime,
-  queryRuntimeState,
-  removeRuntime,
-  renderRuntimeStateText,
-  updateRuntime,
-  type RuntimeLifecycleOptions,
-  type RuntimeLifecycleResult
-} from "../runtime/runtime-manager.js"
+import { installRuntime, queryRuntimeState, removeRuntime, renderRuntimeStateText, updateRuntime, type RuntimeLifecycleOptions, type RuntimeLifecycleResult } from "../runtime/runtime-manager.js"
 
 interface RuntimeBaseOptions {
   fromManifest?: string
@@ -42,9 +34,7 @@ interface RuntimeStateOptions extends RuntimeBaseOptions {
 }
 
 export function registerRuntimeCommands(program: Command): void {
-  const runtime = program
-    .command("runtime")
-    .description("manage manifest-driven hagicode-runtime components")
+  const runtime = program.command("runtime").description("manage manifest-driven hagicode-runtime components")
 
   runtime
     .command("install")
@@ -52,21 +42,11 @@ export function registerRuntimeCommands(program: Command): void {
     .option("--from-manifest <path>", "override the default runtime manifest")
     .option("--runtime-root <path>", "managed runtime root override")
     .option("--consumer <name>", "identify the active runtime consumer")
-    .option(
-      "--dependency-management-mode <mode>",
-      "identify the dependency-management mode for optional component policy"
-    )
-    .option(
-      "--components <list>",
-      "comma-separated runtime component names to install",
-      parseComponentList
-    )
+    .option("--dependency-management-mode <mode>", "identify the dependency-management mode for optional component policy")
+    .option("--components <list>", "comma-separated runtime component names to install", parseComponentList)
     .option("--dry-run", "print the install plan without mutating managed files")
     .option("--no-download-cache", "disable reuse of the shared download cache")
-    .option(
-      "--download-cache-dir <path>",
-      "override the shared download cache directory"
-    )
+    .option("--download-cache-dir <path>", "override the shared download cache directory")
     .option("--force", "force reinstall of mutable managed components")
     .option("--verbose", "print detailed lifecycle output")
     .action(async (options: RuntimeInstallOptions, command: Command) => {
@@ -79,15 +59,8 @@ export function registerRuntimeCommands(program: Command): void {
     .option("--from-manifest <path>", "override the default runtime manifest")
     .option("--runtime-root <path>", "managed runtime root override")
     .option("--consumer <name>", "identify the active runtime consumer")
-    .option(
-      "--dependency-management-mode <mode>",
-      "identify the dependency-management mode for optional component policy"
-    )
-    .option(
-      "--components <list>",
-      "comma-separated runtime component names to remove",
-      parseComponentList
-    )
+    .option("--dependency-management-mode <mode>", "identify the dependency-management mode for optional component policy")
+    .option("--components <list>", "comma-separated runtime component names to remove", parseComponentList)
     .option("--dry-run", "print the removal plan without mutating managed files")
     .option("--force", "reserved compatibility flag for scripted removals")
     .option("--purge", "remove retained managed config and data where supported")
@@ -102,22 +75,12 @@ export function registerRuntimeCommands(program: Command): void {
     .option("--from-manifest <path>", "override the default runtime manifest")
     .option("--runtime-root <path>", "managed runtime root override")
     .option("--consumer <name>", "identify the active runtime consumer")
-    .option(
-      "--dependency-management-mode <mode>",
-      "identify the dependency-management mode for optional component policy"
-    )
-    .option(
-      "--components <list>",
-      "comma-separated runtime component names to update",
-      parseComponentList
-    )
+    .option("--dependency-management-mode <mode>", "identify the dependency-management mode for optional component policy")
+    .option("--components <list>", "comma-separated runtime component names to update", parseComponentList)
     .option("--dry-run", "print the update plan without mutating managed files")
     .option("--check-only", "report components that would be updated")
     .option("--no-download-cache", "disable reuse of the shared download cache")
-    .option(
-      "--download-cache-dir <path>",
-      "override the shared download cache directory"
-    )
+    .option("--download-cache-dir <path>", "override the shared download cache directory")
     .option("--force", "force update execution for mutable managed components")
     .option("--verbose", "print detailed lifecycle output")
     .action(async (options: RuntimeUpdateOptions, command: Command) => {
@@ -130,10 +93,7 @@ export function registerRuntimeCommands(program: Command): void {
     .option("--from-manifest <path>", "override the default runtime manifest")
     .option("--runtime-root <path>", "managed runtime root override")
     .option("--consumer <name>", "identify the active runtime consumer")
-    .option(
-      "--dependency-management-mode <mode>",
-      "identify the dependency-management mode for optional component policy"
-    )
+    .option("--dependency-management-mode <mode>", "identify the dependency-management mode for optional component policy")
     .option("--json", "emit machine-readable JSON output")
     .action(async (options: RuntimeStateOptions, command: Command) => {
       try {
@@ -141,57 +101,35 @@ export function registerRuntimeCommands(program: Command): void {
           manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
           runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
           consumer: validateLabelOption(options.consumer, "--consumer"),
-          dependencyManagementMode: validateLabelOption(
-            options.dependencyManagementMode,
-            "--dependency-management-mode"
-          )
+          dependencyManagementMode: validateLabelOption(options.dependencyManagementMode, "--dependency-management-mode"),
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(report, null, 2)}\n`
-            : `${renderRuntimeStateText(report)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(report, null, 2)}\n` : `${renderRuntimeStateText(report)}\n`)
       } catch (error) {
         command.error(formatRuntimeError(error), { exitCode: 1 })
       }
     })
 }
 
-async function runLifecycleCommand(
-  phase: "install" | "remove" | "update",
-  options: RuntimeInstallOptions | RuntimeRemoveOptions | RuntimeUpdateOptions,
-  command: Command
-): Promise<void> {
+async function runLifecycleCommand(phase: "install" | "remove" | "update", options: RuntimeInstallOptions | RuntimeRemoveOptions | RuntimeUpdateOptions, command: Command): Promise<void> {
   const runtimeOptions: RuntimeLifecycleOptions = {
     manifestPath: validatePathOption(options.fromManifest, "--from-manifest"),
     runtimeRoot: validatePathOption(options.runtimeRoot, "--runtime-root"),
     components: options.components ?? [],
     consumer: validateLabelOption(options.consumer, "--consumer"),
-    dependencyManagementMode: validateLabelOption(
-      options.dependencyManagementMode,
-      "--dependency-management-mode"
-    ),
+    dependencyManagementMode: validateLabelOption(options.dependencyManagementMode, "--dependency-management-mode"),
     dryRun: options.dryRun ?? false,
     force: options.force ?? false,
-    purge: "purge" in options ? options.purge ?? false : false,
-    checkOnly: "checkOnly" in options ? options.checkOnly ?? false : false,
+    purge: "purge" in options ? (options.purge ?? false) : false,
+    checkOnly: "checkOnly" in options ? (options.checkOnly ?? false) : false,
     verbose: options.verbose ?? false,
     downloadCache: options.downloadCache,
-    downloadCacheDir: validatePathOption(
-      options.downloadCacheDir,
-      "--download-cache-dir"
-    ),
-    logger: (message) => process.stdout.write(`${message}\n`)
+    downloadCacheDir: validatePathOption(options.downloadCacheDir, "--download-cache-dir"),
+    logger: (message) => process.stdout.write(`${message}\n`),
   }
 
   try {
-    const result =
-      phase === "install"
-        ? await installRuntime(runtimeOptions)
-        : phase === "remove"
-          ? await removeRuntime(runtimeOptions)
-          : await updateRuntime(runtimeOptions)
+    const result = phase === "install" ? await installRuntime(runtimeOptions) : phase === "remove" ? await removeRuntime(runtimeOptions) : await updateRuntime(runtimeOptions)
 
     printLifecycleSummary(phase, runtimeOptions, result)
   } catch (error) {
@@ -212,10 +150,7 @@ function parseComponentList(value: string): string[] {
   return Array.from(new Set(components))
 }
 
-function validatePathOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validatePathOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -232,10 +167,7 @@ function validatePathOption(
   return normalized
 }
 
-function validateLabelOption(
-  value: string | undefined,
-  optionName: string
-): string | undefined {
+function validateLabelOption(value: string | undefined, optionName: string): string | undefined {
   if (value === undefined) {
     return undefined
   }
@@ -248,17 +180,8 @@ function validateLabelOption(
   return normalized
 }
 
-function printLifecycleSummary(
-  phase: "install" | "remove" | "update",
-  options: RuntimeLifecycleOptions,
-  result: RuntimeLifecycleResult
-): void {
-  const modeSuffix =
-    options.dryRun || (phase === "update" && options.checkOnly)
-      ? options.checkOnly
-        ? " (check-only)"
-        : " (dry-run)"
-      : ""
+function printLifecycleSummary(phase: "install" | "remove" | "update", options: RuntimeLifecycleOptions, result: RuntimeLifecycleResult): void {
+  const modeSuffix = options.dryRun || (phase === "update" && options.checkOnly) ? (options.checkOnly ? " (check-only)" : " (dry-run)") : ""
 
   process.stdout.write(`Runtime ${phase} complete${modeSuffix}.\n`)
   process.stdout.write(`Manifest: ${result.manifest.manifestPath}\n`)

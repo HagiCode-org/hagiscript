@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 const componentServiceMocks = vi.hoisted(() => ({
   executeComponentServiceAction: vi.fn(async () => ({
@@ -6,14 +6,14 @@ const componentServiceMocks = vi.hoisted(() => ({
     service: "code-server",
     action: "start",
     ok: true,
-    status: {}
+    status: {},
   })),
-  renderComponentServiceResultText: vi.fn(() => "code_server output")
+  renderComponentServiceResultText: vi.fn(() => "code_server output"),
 }))
 
 vi.mock("../runtime/component-service-manager.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../runtime/component-service-manager.js")>()),
-  ...componentServiceMocks
+  ...componentServiceMocks,
 }))
 
 import { createCli, runCli } from "../cli.js"
@@ -31,22 +31,9 @@ describe("code-server CLI command", () => {
   it("forwards --external-node-path to code_server actions", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "code_server",
-      "start",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--external-node-path",
-      "/opt/node/bin/node"
-    ])
+    await runCli(["node", "hagiscript", "code_server", "start", "--runtime-root", "/tmp/runtime-root", "--external-node-path", "/opt/node/bin/node"])
 
-    expect(componentServiceMocks.executeComponentServiceAction).toHaveBeenLastCalledWith(
-      "code_server",
-      "start",
-      expect.objectContaining({ externalNodePath: "/opt/node/bin/node" })
-    )
+    expect(componentServiceMocks.executeComponentServiceAction).toHaveBeenLastCalledWith("code_server", "start", expect.objectContaining({ externalNodePath: "/opt/node/bin/node" }))
 
     stdout.mockRestore()
   })
@@ -63,7 +50,7 @@ describe("code-server CLI command", () => {
 
   it.each([
     ["an empty value", ""],
-    ["a null byte", "/opt/node\0/bin/node"]
+    ["a null byte", "/opt/node\0/bin/node"],
   ])("rejects %s for --external-node-path before running a component action", async (_label, value) => {
     const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never)
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true)

@@ -3,34 +3,19 @@ import { chmod, mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative } from "node:path"
 import process from "node:process"
 import semver from "semver"
-import {
-  installGlobalPackage,
-  listGlobalPackages,
-  type NpmGlobalCommandOptions
-} from "./npm-global.js"
+import { installGlobalPackage, listGlobalPackages, type NpmGlobalCommandOptions } from "./npm-global.js"
 import { validateNpmSyncManifest } from "./npm-sync.js"
-import {
-  installNodeRuntime,
-  resolveManagedNodeRuntime
-} from "./node-installer.js"
+import { installNodeRuntime, resolveManagedNodeRuntime } from "./node-installer.js"
 import { getRuntimeExecutablePaths, verifyNodeRuntime } from "./node-verify.js"
-import {
-  executeRuntimeScript,
-  writeRuntimeLog
-} from "./runtime-executor.js"
-import {
-  ManagedPm2Error,
-  runManagedPm2Command,
-  supportedPm2Services,
-  type ManagedPm2ServiceName
-} from "./pm2-manager.js"
+import { executeRuntimeScript, writeRuntimeLog } from "./runtime-executor.js"
+import { ManagedPm2Error, runManagedPm2Command, supportedPm2Services, type ManagedPm2ServiceName } from "./pm2-manager.js"
 import {
   loadRuntimeManifest,
   type LoadedRuntimeManifest,
   resolveRuntimeComponentPolicy,
   type RuntimeComponentDefinition,
   type ResolvedRuntimeComponentPolicy,
-  type RuntimeLifecyclePhase
+  type RuntimeLifecyclePhase,
 } from "./runtime-manifest.js"
 import {
   getComponentConfigDirectory,
@@ -41,17 +26,9 @@ import {
   isPathInsideRuntimeRoot,
   resolveReleasedServicePath,
   resolveRuntimePaths,
-  type ResolvedRuntimePaths
+  type ResolvedRuntimePaths,
 } from "./runtime-paths.js"
-import {
-  mergeRuntimeState,
-  readRuntimeState,
-  writeRuntimeState,
-  type RuntimeComponentState,
-  type RuntimeComponentStatus,
-  type RuntimeOperationState,
-  type RuntimeState
-} from "./runtime-state.js"
+import { mergeRuntimeState, readRuntimeState, writeRuntimeState, type RuntimeComponentState, type RuntimeComponentStatus, type RuntimeOperationState, type RuntimeState } from "./runtime-state.js"
 
 export interface RuntimeLifecycleOptions {
   manifestPath?: string
@@ -75,12 +52,7 @@ export interface RuntimeLifecycleOptions {
 export interface RuntimePlannedAction {
   componentName: string
   phase: RuntimeLifecyclePhase
-  strategy:
-    | "builtin"
-    | "script"
-    | "fallback-install"
-    | "fallback-cleanup"
-    | "skipped-by-policy"
+  strategy: "builtin" | "script" | "fallback-install" | "fallback-cleanup" | "skipped-by-policy"
   scriptPath?: string
   reason?: string
   policy?: ResolvedRuntimeComponentPolicy
@@ -141,28 +113,19 @@ export class RuntimeLifecycleError extends Error {
 
 const DEFAULT_MANAGED_PM2_VERSION = "7.0.1"
 
-export async function installRuntime(
-  options: RuntimeLifecycleOptions = {}
-): Promise<RuntimeLifecycleResult> {
+export async function installRuntime(options: RuntimeLifecycleOptions = {}): Promise<RuntimeLifecycleResult> {
   return runRuntimeLifecycle("install", options)
 }
 
-export async function removeRuntime(
-  options: RuntimeLifecycleOptions = {}
-): Promise<RuntimeLifecycleResult> {
+export async function removeRuntime(options: RuntimeLifecycleOptions = {}): Promise<RuntimeLifecycleResult> {
   return runRuntimeLifecycle("remove", options)
 }
 
-export async function updateRuntime(
-  options: RuntimeLifecycleOptions = {}
-): Promise<RuntimeLifecycleResult> {
+export async function updateRuntime(options: RuntimeLifecycleOptions = {}): Promise<RuntimeLifecycleResult> {
   return runRuntimeLifecycle("update", options)
 }
 
-export async function runRuntimeLifecycle(
-  phase: RuntimeLifecyclePhase,
-  options: RuntimeLifecycleOptions = {}
-): Promise<RuntimeLifecycleResult> {
+export async function runRuntimeLifecycle(phase: RuntimeLifecyclePhase, options: RuntimeLifecycleOptions = {}): Promise<RuntimeLifecycleResult> {
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = resolveRuntimePaths(manifest, { runtimeRoot: options.runtimeRoot })
   const existingState = await readRuntimeState(paths.stateFile)
@@ -173,19 +136,11 @@ export async function runRuntimeLifecycle(
 
   if (options.dryRun || (phase === "update" && options.checkOnly)) {
     for (const action of plan) {
-      logger(
-        `Plan: ${phase} ${action.componentName} (${action.strategy}${action.reason ? `: ${action.reason}` : ""})`
-      )
+      logger(`Plan: ${phase} ${action.componentName} (${action.strategy}${action.reason ? `: ${action.reason}` : ""})`)
     }
 
     for (const item of skipped) {
-      if (
-        plan.some(
-          (action) =>
-            action.componentName === item.componentName &&
-            action.strategy === "skipped-by-policy"
-        )
-      ) {
+      if (plan.some((action) => action.componentName === item.componentName && action.strategy === "skipped-by-policy")) {
         continue
       }
 
@@ -198,15 +153,12 @@ export async function runRuntimeLifecycle(
       state,
       plan,
       skipped,
-      changedComponents: []
+      changedComponents: [],
     }
   }
 
   await ensureManagedDirectories(paths)
-  const logFilePath = join(
-    paths.logs,
-    `${phase}-${now().toISOString().replaceAll(":", "-")}.log`
-  )
+  const logFilePath = join(paths.logs, `${phase}-${now().toISOString().replaceAll(":", "-")}.log`)
   const operationState: RuntimeOperationState = {
     phase,
     status: "success",
@@ -214,14 +166,11 @@ export async function runRuntimeLifecycle(
     completedComponents: [],
     startedAt: now().toISOString(),
     finishedAt: now().toISOString(),
-    logFile: logFilePath
+    logFile: logFilePath,
   }
   const changedComponents: string[] = []
 
-  await writeRuntimeLog(
-    logFilePath,
-    `Runtime ${phase} starting with managed root ${paths.root}`
-  )
+  await writeRuntimeLog(logFilePath, `Runtime ${phase} starting with managed root ${paths.root}`)
 
   try {
     for (const action of plan) {
@@ -232,15 +181,7 @@ export async function runRuntimeLifecycle(
 
       logger(`Running ${phase}: ${component.name}`)
       try {
-        const componentState = await executeRuntimeAction(
-          action,
-          component,
-          manifest,
-          paths,
-          state,
-          options,
-          logFilePath
-        )
+        const componentState = await executeRuntimeAction(action, component, manifest, paths, state, options, logFilePath)
 
         state.components[component.name] = componentState
         changedComponents.push(component.name)
@@ -256,44 +197,26 @@ export async function runRuntimeLifecycle(
             getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir),
             getComponentConfigDirectory(paths, component.name, component.runtimeDataDir),
             getComponentLogsDirectory(paths, component.name, component.runtimeDataDir),
-            ...(component.pm2
-              ? [
-                  getComponentPm2Home(
-                    paths,
-                    component.name,
-                    component.runtimeDataDir,
-                    component.pm2.pm2Home
-                  )
-                ]
-              : [])
+            ...(component.pm2 ? [getComponentPm2Home(paths, component.name, component.runtimeDataDir, component.pm2.pm2Home)] : []),
           ],
           managedPaths: [
             getComponentManagedRoot(paths, component.name),
             getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir),
             getComponentConfigDirectory(paths, component.name, component.runtimeDataDir),
             getComponentLogsDirectory(paths, component.name, component.runtimeDataDir),
-            ...(component.pm2
-              ? [
-                  getComponentPm2Home(
-                    paths,
-                    component.name,
-                    component.runtimeDataDir,
-                    component.pm2.pm2Home
-                  )
-                ]
-              : [])
+            ...(component.pm2 ? [getComponentPm2Home(paths, component.name, component.runtimeDataDir, component.pm2.pm2Home)] : []),
           ],
           lastAction: phase,
           lastUpdatedAt: now().toISOString(),
           logFile: logFilePath,
           details: {
-            error: error instanceof Error ? error.message : String(error)
-          }
+            error: error instanceof Error ? error.message : String(error),
+          },
         }
 
         throw new RuntimeLifecycleError(
           `${phase} failed for component ${component.name}: ${error instanceof Error ? error.message : String(error)}\nLog: ${logFilePath}`,
-          error instanceof Error ? { cause: error } : undefined
+          error instanceof Error ? { cause: error } : undefined,
         )
       }
     }
@@ -304,7 +227,7 @@ export async function runRuntimeLifecycle(
         logFilePath,
         pm2Result.changed
           ? `Managed pm2 installed into ${pm2Result.prefix} using ${pm2Result.selector}`
-          : `Managed pm2 already satisfied in ${pm2Result.prefix} (${pm2Result.installedVersion ?? "unknown version"})`
+          : `Managed pm2 already satisfied in ${pm2Result.prefix} (${pm2Result.installedVersion ?? "unknown version"})`,
       )
     }
 
@@ -318,7 +241,7 @@ export async function runRuntimeLifecycle(
       plan,
       skipped,
       changedComponents,
-      logFilePath
+      logFilePath,
     }
   } catch (error) {
     operationState.status = "failed"
@@ -331,41 +254,21 @@ export async function runRuntimeLifecycle(
   }
 }
 
-export async function queryRuntimeState(
-  options: Pick<
-    RuntimeLifecycleOptions,
-    "manifestPath" | "runtimeRoot" | "consumer" | "dependencyManagementMode"
-  >
-): Promise<RuntimeStateReport> {
+export async function queryRuntimeState(options: Pick<RuntimeLifecycleOptions, "manifestPath" | "runtimeRoot" | "consumer" | "dependencyManagementMode">): Promise<RuntimeStateReport> {
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = resolveRuntimePaths(manifest, { runtimeRoot: options.runtimeRoot })
-  const state = mergeRuntimeState(
-    manifest,
-    paths,
-    await readRuntimeState(paths.stateFile)
-  )
+  const state = mergeRuntimeState(manifest, paths, await readRuntimeState(paths.stateFile))
   const components = manifest.components.map((component) => {
     const entry = state.components[component.name]
     const effectiveRequired = resolveReportedComponentRequirement(component, entry, options)
     const fallbackProgramPaths = [getComponentManagedRoot(paths, component.name)]
-    const runtimeDataHome = getComponentRuntimeDataHome(
-      paths,
-      component.name,
-      component.runtimeDataDir
-    )
-    const pm2Home = component.pm2
-      ? getComponentPm2Home(
-          paths,
-          component.name,
-          component.runtimeDataDir,
-          component.pm2.pm2Home
-        )
-      : null
+    const runtimeDataHome = getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir)
+    const pm2Home = component.pm2 ? getComponentPm2Home(paths, component.name, component.runtimeDataDir, component.pm2.pm2Home) : null
     const fallbackDataPaths = [
       runtimeDataHome,
       getComponentConfigDirectory(paths, component.name, component.runtimeDataDir),
       getComponentLogsDirectory(paths, component.name, component.runtimeDataDir),
-      ...(pm2Home ? [pm2Home] : [])
+      ...(pm2Home ? [pm2Home] : []),
     ]
     const programPaths = entry?.managedProgramPaths ?? fallbackProgramPaths
     const externalDataPaths = entry?.managedDataPaths ?? fallbackDataPaths
@@ -381,22 +284,11 @@ export async function queryRuntimeState(
       programPaths,
       externalDataPaths,
       managedPaths: entry?.managedPaths ?? [...programPaths, ...externalDataPaths],
-      details: entry?.details
+      details: entry?.details,
     }
   })
-  const programRoots = [
-    paths.runtimeHome,
-    paths.bin,
-    paths.componentsRoot
-  ]
-  const externalDataRoots = [
-    paths.runtimeDataRoot,
-    paths.config,
-    paths.logs,
-    paths.data,
-    paths.componentDataRoot,
-    paths.npmPrefix
-  ]
+  const programRoots = [paths.runtimeHome, paths.bin, paths.componentsRoot]
+  const externalDataRoots = [paths.runtimeDataRoot, paths.config, paths.logs, paths.data, paths.componentDataRoot, paths.npmPrefix]
 
   return {
     runtime: state.runtime,
@@ -407,36 +299,29 @@ export async function queryRuntimeState(
       runtimeHome: paths.runtimeHome,
       runtimeDataRoot: paths.runtimeDataRoot,
       programRoots,
-      externalDataRoots
+      externalDataRoots,
     },
     ready: components
       .filter((component) => component.effectiveRequired)
-      .every(
-        (component) =>
-          (component.status === "installed" || component.status === "skipped-by-policy") &&
-          (component.details?.releasedServiceReady as boolean | undefined) !== false
-      ),
+      .every((component) => (component.status === "installed" || component.status === "skipped-by-policy") && (component.details?.releasedServiceReady as boolean | undefined) !== false),
     components,
-    lastOperation: state.lastOperation
+    lastOperation: state.lastOperation,
   }
 }
 
 function resolveReportedComponentRequirement(
   component: RuntimeComponentDefinition,
   entry: RuntimeComponentState | undefined,
-  options: Pick<RuntimeLifecycleOptions, "consumer" | "dependencyManagementMode">
+  options: Pick<RuntimeLifecycleOptions, "consumer" | "dependencyManagementMode">,
 ): boolean {
   if (options.consumer || options.dependencyManagementMode) {
     return resolveRuntimeComponentPolicy(component, {
       consumer: options.consumer,
-      dependencyManagementMode: options.dependencyManagementMode
+      dependencyManagementMode: options.dependencyManagementMode,
     }).required
   }
 
-  if (
-    entry?.status === "skipped-by-policy" &&
-    entry.details?.policyStatus === "skipped-by-policy"
-  ) {
+  if (entry?.status === "skipped-by-policy" && entry.details?.policyStatus === "skipped-by-policy") {
     return false
   }
 
@@ -470,12 +355,12 @@ export function renderRuntimeStateText(report: RuntimeStateReport): string {
     `Program roots: ${report.layout.programRoots.join(", ")}`,
     `External data roots: ${report.layout.externalDataRoots.join(", ")}`,
     `Separated layout: ${report.layout.separated ? "yes" : "no"}`,
-    `Ready: ${report.ready ? "yes" : "no"}`
+    `Ready: ${report.ready ? "yes" : "no"}`,
   ]
 
   for (const component of report.components) {
     lines.push(
-      `- ${component.name}: ${component.status} required=${component.effectiveRequired ? "yes" : "no"} version=${component.version ?? "n/a"} program=${component.programPaths.join("|") || "n/a"} data=${component.externalDataPaths.join("|") || "n/a"}`
+      `- ${component.name}: ${component.status} required=${component.effectiveRequired ? "yes" : "no"} version=${component.version ?? "n/a"} program=${component.programPaths.join("|") || "n/a"} data=${component.externalDataPaths.join("|") || "n/a"}`,
     )
     if (component.runtimeDataHome) {
       lines.push(`  runtime-data-home=${component.runtimeDataHome}`)
@@ -490,9 +375,7 @@ export function renderRuntimeStateText(report: RuntimeStateReport): string {
   }
 
   if (report.lastOperation) {
-    lines.push(
-      `Last operation: ${report.lastOperation.phase} ${report.lastOperation.status} (${report.lastOperation.completedComponents.length}/${report.lastOperation.selectedComponents.length})`
-    )
+    lines.push(`Last operation: ${report.lastOperation.phase} ${report.lastOperation.status} (${report.lastOperation.completedComponents.length}/${report.lastOperation.selectedComponents.length})`)
   }
 
   return lines.join("\n")
@@ -509,9 +392,9 @@ function stateDetailsFromComponent(component: RuntimeStateReport["components"][n
       ? details.readinessSummary
       : typeof details.policySummary === "string"
         ? details.policySummary
-      : typeof details.cleanupSummary === "string"
-        ? details.cleanupSummary
-        : null
+        : typeof details.cleanupSummary === "string"
+          ? details.cleanupSummary
+          : null
 
   return summary
 }
@@ -520,7 +403,7 @@ export function planRuntimeLifecycle(
   phase: RuntimeLifecyclePhase,
   manifest: LoadedRuntimeManifest,
   state: RuntimeState,
-  options: RuntimeLifecycleOptions = {}
+  options: RuntimeLifecycleOptions = {},
 ): {
   plan: RuntimePlannedAction[]
   skipped: {
@@ -529,9 +412,7 @@ export function planRuntimeLifecycle(
   }[]
 } {
   const requestedSet = selectRequestedComponents(manifest, options.components, phase)
-  const orderedComponentNames = orderedPhaseComponents(manifest, phase).filter((name) =>
-    requestedSet.has(name)
-  )
+  const orderedComponentNames = orderedPhaseComponents(manifest, phase).filter((name) => requestedSet.has(name))
   const plan: RuntimePlannedAction[] = []
   const skipped: {
     componentName: string
@@ -546,19 +427,19 @@ export function planRuntimeLifecycle(
 
     const policy = resolveRuntimeComponentPolicy(component, {
       consumer: options.consumer,
-      dependencyManagementMode: options.dependencyManagementMode
+      dependencyManagementMode: options.dependencyManagementMode,
     })
     if (phase !== "remove" && component.required && !policy.required) {
       skipped.push({
         componentName: component.name,
-        reason: policy.reason ?? "optional policy matched"
+        reason: policy.reason ?? "optional policy matched",
       })
       plan.push({
         componentName: component.name,
         phase,
         strategy: "skipped-by-policy",
         reason: policy.reason,
-        policy
+        policy,
       })
       continue
     }
@@ -568,7 +449,7 @@ export function planRuntimeLifecycle(
       if (currentState?.status === "installed" && !componentNeedsUpdate(component, currentState)) {
         skipped.push({
           componentName: component.name,
-          reason: "already up to date"
+          reason: "already up to date",
         })
         continue
       }
@@ -587,41 +468,20 @@ async function executeRuntimeAction(
   paths: ResolvedRuntimePaths,
   state: RuntimeState,
   options: RuntimeLifecycleOptions,
-  logFilePath: string
+  logFilePath: string,
 ): Promise<RuntimeComponentState> {
   const componentRoot = getComponentManagedRoot(paths, component.name)
-  const componentConfigDir = getComponentConfigDirectory(
-    paths,
-    component.name,
-    component.runtimeDataDir
-  )
+  const componentConfigDir = getComponentConfigDirectory(paths, component.name, component.runtimeDataDir)
 
   if (action.strategy === "skipped-by-policy") {
-    return executeSkippedPolicyAction(
-      action,
-      component,
-      paths,
-      componentRoot,
-      componentConfigDir,
-      logFilePath
-    )
+    return executeSkippedPolicyAction(action, component, paths, componentRoot, componentConfigDir, logFilePath)
   }
 
   switch (component.name) {
     case "node":
       return executeNodeComponent(action.phase, component, paths, options, logFilePath)
     default:
-      return executeScriptComponent(
-        action,
-        component,
-        manifest,
-        paths,
-        state,
-        componentRoot,
-        componentConfigDir,
-        options,
-        logFilePath
-      )
+      return executeScriptComponent(action, component, manifest, paths, state, componentRoot, componentConfigDir, options, logFilePath)
   }
 }
 
@@ -631,7 +491,7 @@ async function executeSkippedPolicyAction(
   paths: ResolvedRuntimePaths,
   componentRoot: string,
   componentConfigDir: string,
-  logFilePath: string
+  logFilePath: string,
 ): Promise<RuntimeComponentState> {
   if (component.name === "node") {
     await rm(paths.nodeRuntime, { recursive: true, force: true })
@@ -639,32 +499,11 @@ async function executeSkippedPolicyAction(
     await removeWrapper(paths.bin, "npm")
   }
 
-  const componentDataHome = getComponentRuntimeDataHome(
-    paths,
-    component.name,
-    component.runtimeDataDir
-  )
-  const componentLogsDir = getComponentLogsDirectory(
-    paths,
-    component.name,
-    component.runtimeDataDir
-  )
-  const componentPm2Home = component.pm2
-    ? getComponentPm2Home(
-        paths,
-        component.name,
-        component.runtimeDataDir,
-        component.pm2.pm2Home
-      )
-    : null
-  const managedProgramPaths =
-    component.name === "node" ? [paths.nodeRuntime] : [componentRoot]
-  const managedDataPaths = [
-    componentDataHome,
-    componentConfigDir,
-    componentLogsDir,
-    ...(componentPm2Home ? [componentPm2Home] : [])
-  ]
+  const componentDataHome = getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir)
+  const componentLogsDir = getComponentLogsDirectory(paths, component.name, component.runtimeDataDir)
+  const componentPm2Home = component.pm2 ? getComponentPm2Home(paths, component.name, component.runtimeDataDir, component.pm2.pm2Home) : null
+  const managedProgramPaths = component.name === "node" ? [paths.nodeRuntime] : [componentRoot]
+  const managedDataPaths = [componentDataHome, componentConfigDir, componentLogsDir, ...(componentPm2Home ? [componentPm2Home] : [])]
   const reason = action.reason ?? "optional policy matched"
 
   await writeRuntimeLog(logFilePath, `Skipped ${component.name}: ${reason}`)
@@ -683,19 +522,14 @@ async function executeSkippedPolicyAction(
     details: {
       policyStatus: "skipped-by-policy",
       policySummary: reason,
-      ...(action.policy?.matchedRule?.id
-        ? { policyRuleId: action.policy.matchedRule.id }
-        : {}),
-      ...(action.policy?.context.consumer
-        ? { policyConsumer: action.policy.context.consumer }
-        : {}),
+      ...(action.policy?.matchedRule?.id ? { policyRuleId: action.policy.matchedRule.id } : {}),
+      ...(action.policy?.context.consumer ? { policyConsumer: action.policy.context.consumer } : {}),
       ...(action.policy?.context.dependencyManagementMode
         ? {
-            policyDependencyManagementMode:
-              action.policy.context.dependencyManagementMode
+            policyDependencyManagementMode: action.policy.context.dependencyManagementMode,
           }
-        : {})
-    }
+        : {}),
+    },
   }
 }
 
@@ -704,7 +538,7 @@ async function executeNodeComponent(
   component: RuntimeComponentDefinition,
   paths: ResolvedRuntimePaths,
   options: RuntimeLifecycleOptions,
-  logFilePath: string
+  logFilePath: string,
 ): Promise<RuntimeComponentState> {
   await mkdir(dirname(paths.nodeRuntime), { recursive: true })
 
@@ -723,7 +557,7 @@ async function executeNodeComponent(
       managedPaths: [paths.nodeRuntime],
       lastAction: phase,
       lastUpdatedAt: new Date().toISOString(),
-      logFile: logFilePath
+      logFile: logFilePath,
     }
   }
 
@@ -736,33 +570,17 @@ async function executeNodeComponent(
     await rm(paths.nodeRuntime, { recursive: true, force: true })
   }
 
-  if (
-    phase === "update" &&
-    currentVerification.valid &&
-    normalizedDesiredVersion &&
-    normalizedCurrentVersion &&
-    normalizedDesiredVersion !== normalizedCurrentVersion
-  ) {
+  if (phase === "update" && currentVerification.valid && normalizedDesiredVersion && normalizedCurrentVersion && normalizedDesiredVersion !== normalizedCurrentVersion) {
     await rm(paths.nodeRuntime, { recursive: true, force: true })
   }
 
-  const resolvedRuntime = await resolveNodeRuntimeForPhase(
-    phase,
-    paths.nodeRuntime,
-    desiredVersion,
-    currentVerification,
-    options.downloadCache,
-    options.downloadCacheDir
-  )
+  const resolvedRuntime = await resolveNodeRuntimeForPhase(phase, paths.nodeRuntime, desiredVersion, currentVerification, options.downloadCache, options.downloadCacheDir)
 
   const wrappers = await materializeNodeWrappers(paths.bin, {
     nodePath: resolvedRuntime.nodePath,
-    npmPath: resolvedRuntime.npmPath
+    npmPath: resolvedRuntime.npmPath,
   })
-  await writeRuntimeLog(
-    logFilePath,
-    `Node runtime ready: ${resolvedRuntime.targetDirectory} (${resolvedRuntime.nodeVersion})`
-  )
+  await writeRuntimeLog(logFilePath, `Node runtime ready: ${resolvedRuntime.targetDirectory} (${resolvedRuntime.nodeVersion})`)
   return {
     name: component.name,
     type: component.type,
@@ -773,7 +591,7 @@ async function executeNodeComponent(
     managedPaths: [paths.nodeRuntime, ...wrappers],
     lastAction: phase,
     lastUpdatedAt: new Date().toISOString(),
-    logFile: logFilePath
+    logFile: logFilePath,
   }
 }
 
@@ -786,7 +604,7 @@ async function executeScriptComponent(
   componentRoot: string,
   componentConfigDir: string,
   options: RuntimeLifecycleOptions,
-  logFilePath: string
+  logFilePath: string,
 ): Promise<RuntimeComponentState> {
   await mkdir(componentRoot, { recursive: true })
   await mkdir(componentConfigDir, { recursive: true })
@@ -811,7 +629,7 @@ async function executeScriptComponent(
       downloadCacheDir: options.downloadCacheDir,
       npmRegistryMirror: options.npmRegistryMirror,
       pm2VersionOverride: options.pm2VersionOverride,
-      useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest)
+      useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest),
     })
 
     if (action.phase !== "remove" && component.scripts.configure) {
@@ -829,7 +647,7 @@ async function executeScriptComponent(
         downloadCacheDir: options.downloadCacheDir,
         npmRegistryMirror: options.npmRegistryMirror,
         pm2VersionOverride: options.pm2VersionOverride,
-        useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest)
+        useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest),
       })
     }
 
@@ -848,83 +666,41 @@ async function executeScriptComponent(
         downloadCacheDir: options.downloadCacheDir,
         npmRegistryMirror: options.npmRegistryMirror,
         pm2VersionOverride: options.pm2VersionOverride,
-        useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest)
+        useManagedNodeRuntime: shouldUseManagedNodeRuntime(state, manifest),
       })
     }
   } else {
-    const componentDataHome = getComponentRuntimeDataHome(
-      paths,
-      component.name,
-      component.runtimeDataDir
-    )
-    await cleanupManagedComponent(
-      [paths.root, paths.runtimeHome, paths.runtimeDataRoot],
-      componentRoot,
-      ...(options.purge ? [componentDataHome] : [])
-    )
+    const componentDataHome = getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir)
+    await cleanupManagedComponent([paths.root, paths.runtimeHome, paths.runtimeDataRoot], componentRoot, ...(options.purge ? [componentDataHome] : []))
   }
 
   const isRemoval = action.phase === "remove"
   const managedProgramPaths = [componentRoot]
-  const componentDataHome = getComponentRuntimeDataHome(
-    paths,
-    component.name,
-    component.runtimeDataDir
-  )
-  const componentLogsDir = getComponentLogsDirectory(
-    paths,
-    component.name,
-    component.runtimeDataDir
-  )
-  const componentPm2Home = component.pm2
-    ? getComponentPm2Home(
-        paths,
-        component.name,
-        component.runtimeDataDir,
-        component.pm2.pm2Home
-      )
-    : null
-  const managedDataPaths =
-    options.purge || !isRemoval
-      ? [
-          componentDataHome,
-          componentConfigDir,
-          componentLogsDir,
-          ...(componentPm2Home ? [componentPm2Home] : [])
-        ]
-      : []
-  const details =
-    component.type === "released-service"
-      ? buildReleasedServiceDetails(component, componentRoot, componentDataHome, isRemoval)
-      : undefined
+  const componentDataHome = getComponentRuntimeDataHome(paths, component.name, component.runtimeDataDir)
+  const componentLogsDir = getComponentLogsDirectory(paths, component.name, component.runtimeDataDir)
+  const componentPm2Home = component.pm2 ? getComponentPm2Home(paths, component.name, component.runtimeDataDir, component.pm2.pm2Home) : null
+  const managedDataPaths = options.purge || !isRemoval ? [componentDataHome, componentConfigDir, componentLogsDir, ...(componentPm2Home ? [componentPm2Home] : [])] : []
+  const details = component.type === "released-service" ? buildReleasedServiceDetails(component, componentRoot, componentDataHome, isRemoval) : undefined
 
   return {
     name: component.name,
     type: component.type,
     status: isRemoval ? "removed" : "installed",
-    version: isRemoval ? null : component.version ?? component.channelVersion ?? null,
+    version: isRemoval ? null : (component.version ?? component.channelVersion ?? null),
     managedProgramPaths,
     managedDataPaths,
     managedPaths: [...managedProgramPaths, ...managedDataPaths],
     lastAction: action.phase,
     lastUpdatedAt: new Date().toISOString(),
     logFile: logFilePath,
-    details
+    details,
   }
 }
 
-function selectRequestedComponents(
-  manifest: LoadedRuntimeManifest,
-  requestedComponents: readonly string[] | undefined,
-  phase: RuntimeLifecyclePhase
-): Set<string> {
+function selectRequestedComponents(manifest: LoadedRuntimeManifest, requestedComponents: readonly string[] | undefined, phase: RuntimeLifecyclePhase): Set<string> {
   const requestedSet =
     !requestedComponents || requestedComponents.length === 0
-      ? new Set(
-          manifest.components
-            .filter((component) => phase === "remove" || component.required)
-            .map((component) => component.name)
-        )
+      ? new Set(manifest.components.filter((component) => phase === "remove" || component.required).map((component) => component.name))
       : new Set<string>()
 
   if (requestedComponents && requestedComponents.length > 0) {
@@ -955,9 +731,7 @@ function selectRequestedComponents(
 
     for (const dependencyName of component.lifecycleDependencies) {
       if (!manifest.componentMap.has(dependencyName)) {
-        throw new RuntimeLifecycleError(
-          `Runtime component ${component.name} depends on unknown component ${dependencyName}`
-        )
+        throw new RuntimeLifecycleError(`Runtime component ${component.name} depends on unknown component ${dependencyName}`)
       }
 
       if (!requestedSet.has(dependencyName)) {
@@ -970,24 +744,18 @@ function selectRequestedComponents(
   return requestedSet
 }
 
-function orderedPhaseComponents(
-  manifest: LoadedRuntimeManifest,
-  phase: RuntimeLifecyclePhase
-): string[] {
+function orderedPhaseComponents(manifest: LoadedRuntimeManifest, phase: RuntimeLifecyclePhase): string[] {
   const definition = manifest.phases[phase]
   const ordered = [...definition.order]
   return definition.reverse ? ordered.reverse() : ordered
 }
 
-function resolveRuntimeAction(
-  component: RuntimeComponentDefinition,
-  phase: RuntimeLifecyclePhase
-): RuntimePlannedAction {
+function resolveRuntimeAction(component: RuntimeComponentDefinition, phase: RuntimeLifecyclePhase): RuntimePlannedAction {
   if (component.name === "node") {
     return {
       componentName: component.name,
       phase,
-      strategy: "builtin"
+      strategy: "builtin",
     }
   }
 
@@ -996,7 +764,7 @@ function resolveRuntimeAction(
       componentName: component.name,
       phase,
       strategy: "script",
-      scriptPath: component.scripts.install
+      scriptPath: component.scripts.install,
     }
   }
 
@@ -1006,7 +774,7 @@ function resolveRuntimeAction(
         componentName: component.name,
         phase,
         strategy: "script",
-        scriptPath: component.scripts.update
+        scriptPath: component.scripts.update,
       }
     }
 
@@ -1015,7 +783,7 @@ function resolveRuntimeAction(
       phase,
       strategy: "fallback-install",
       scriptPath: component.scripts.install,
-      reason: "update hook missing; reusing install hook"
+      reason: "update hook missing; reusing install hook",
     }
   }
 
@@ -1024,7 +792,7 @@ function resolveRuntimeAction(
       componentName: component.name,
       phase,
       strategy: "script",
-      scriptPath: component.scripts.remove
+      scriptPath: component.scripts.remove,
     }
   }
 
@@ -1032,14 +800,11 @@ function resolveRuntimeAction(
     componentName: component.name,
     phase,
     strategy: "fallback-cleanup",
-    reason: "remove hook missing; cleaning managed paths only"
+    reason: "remove hook missing; cleaning managed paths only",
   }
 }
 
-function componentNeedsUpdate(
-  component: RuntimeComponentDefinition,
-  state: RuntimeComponentState
-): boolean {
+function componentNeedsUpdate(component: RuntimeComponentDefinition, state: RuntimeComponentState): boolean {
   if (state.status !== "installed") {
     return true
   }
@@ -1048,10 +813,7 @@ function componentNeedsUpdate(
   return desiredVersion !== state.version
 }
 
-function resolveScriptForAction(
-  action: RuntimePlannedAction,
-  component: RuntimeComponentDefinition
-): string | null {
+function resolveScriptForAction(action: RuntimePlannedAction, component: RuntimeComponentDefinition): string | null {
   switch (action.strategy) {
     case "script":
     case "fallback-install":
@@ -1074,192 +836,151 @@ async function ensureManagedDirectories(paths: ResolvedRuntimePaths): Promise<vo
     mkdir(paths.data, { recursive: true }),
     mkdir(paths.componentsRoot, { recursive: true }),
     mkdir(paths.componentDataRoot, { recursive: true }),
-    mkdir(paths.vendoredRoot, { recursive: true })
+    mkdir(paths.vendoredRoot, { recursive: true }),
   ])
 }
 
+function shouldEnsureManagedPm2(plan: readonly RuntimePlannedAction[], manifest: LoadedRuntimeManifest): boolean {
+  return plan.some((action) => manifest.componentMap.get(action.componentName)?.pm2)
+}
 
-  function shouldEnsureManagedPm2(
-    plan: readonly RuntimePlannedAction[],
-    manifest: LoadedRuntimeManifest
-  ): boolean {
-    return plan.some((action) => manifest.componentMap.get(action.componentName)?.pm2)
+export interface ManagedPm2EnsureResult {
+  changed: boolean
+  installedVersion: string | null
+  selector: string
+  prefix: string
+}
+
+export async function ensureManagedPm2Package(
+  manifest: LoadedRuntimeManifest,
+  paths: ResolvedRuntimePaths,
+  state: RuntimeState,
+  options: Pick<RuntimeLifecycleOptions, "npmRegistryMirror" | "pm2VersionOverride"> = {},
+): Promise<ManagedPm2EnsureResult> {
+  const useManagedNodeRuntime = shouldUseManagedNodeRuntime(state, manifest)
+  const verification = useManagedNodeRuntime ? await verifyNodeRuntime(paths.nodeRuntime) : null
+  if (useManagedNodeRuntime && (!verification?.valid || !verification.npmPath)) {
+    throw new RuntimeLifecycleError("Managed Node runtime is missing. Install the runtime node component before ensuring pm2.")
   }
 
-  export interface ManagedPm2EnsureResult {
-    changed: boolean
-    installedVersion: string | null
-    selector: string
-    prefix: string
+  const requirement = resolveManagedPm2Requirement(manifest, options.pm2VersionOverride)
+  await ensureManagedNpmPrefix(paths.npmPrefix)
+
+  const npmOptions: NpmGlobalCommandOptions = {
+    nodePath: useManagedNodeRuntime ? verification?.nodePath : undefined,
+    prefix: paths.npmPrefix,
+    registryMirror: options.npmRegistryMirror,
+    env: useManagedNodeRuntime ? createManagedNpmInstallEnvironment(paths.nodeRuntime) : process.env,
+  }
+  const npmCommand = useManagedNodeRuntime ? verification?.npmPath : resolveHostNpmCommand()
+  if (!npmCommand) {
+    throw new RuntimeLifecycleError(
+      "Host npm is unavailable. Install Node.js with npm on PATH, install the managed Node runtime with `hagiscript runtime install --components node`, or pass --no-ensure-pm2 to skip installing pm2.",
+    )
   }
 
-  export async function ensureManagedPm2Package(
-    manifest: LoadedRuntimeManifest,
-    paths: ResolvedRuntimePaths,
-    state: RuntimeState,
-    options: Pick<RuntimeLifecycleOptions, "npmRegistryMirror" | "pm2VersionOverride"> = {}
-  ): Promise<ManagedPm2EnsureResult> {
-    const useManagedNodeRuntime = shouldUseManagedNodeRuntime(state, manifest)
-    const verification = useManagedNodeRuntime
-      ? await verifyNodeRuntime(paths.nodeRuntime)
-      : null
-    if (useManagedNodeRuntime && (!verification?.valid || !verification.npmPath)) {
-      throw new RuntimeLifecycleError(
-        "Managed Node runtime is missing. Install the runtime node component before ensuring pm2."
-      )
-    }
+  const inventoryResult = await listGlobalPackages(npmCommand, npmOptions)
+  const installedVersion = parseInstalledGlobalPackageVersion(inventoryResult.stdout, "pm2")
 
-    const requirement = resolveManagedPm2Requirement(manifest, options.pm2VersionOverride)
-    await ensureManagedNpmPrefix(paths.npmPrefix)
-
-    const npmOptions: NpmGlobalCommandOptions = {
-      nodePath: useManagedNodeRuntime ? verification?.nodePath : undefined,
-      prefix: paths.npmPrefix,
-      registryMirror: options.npmRegistryMirror,
-      env: useManagedNodeRuntime
-        ? createManagedNpmInstallEnvironment(paths.nodeRuntime)
-        : process.env
-    }
-    const npmCommand = useManagedNodeRuntime
-      ? verification?.npmPath
-      : resolveHostNpmCommand()
-    if (!npmCommand) {
-      throw new RuntimeLifecycleError(
-        "Host npm is unavailable. Install Node.js with npm on PATH, install the managed Node runtime with `hagiscript runtime install --components node`, or pass --no-ensure-pm2 to skip installing pm2."
-      )
-    }
-
-    const inventoryResult = await listGlobalPackages(npmCommand, npmOptions)
-    const installedVersion = parseInstalledGlobalPackageVersion(inventoryResult.stdout, "pm2")
-
-    if (installedVersion && isManagedPm2RequirementSatisfied(installedVersion, requirement.range)) {
-      return {
-        changed: false,
-        installedVersion,
-        selector: requirement.selector,
-        prefix: paths.npmPrefix
-      }
-    }
-
-    await installGlobalPackage(npmCommand, requirement.selector, npmOptions)
+  if (installedVersion && isManagedPm2RequirementSatisfied(installedVersion, requirement.range)) {
     return {
-      changed: true,
+      changed: false,
       installedVersion,
       selector: requirement.selector,
-      prefix: paths.npmPrefix
+      prefix: paths.npmPrefix,
     }
   }
 
-  function resolveManagedPm2Requirement(
-    manifest: LoadedRuntimeManifest,
-    override: string | undefined
-  ): { range: string; selector: string } {
-    const normalizedOverride = override?.trim()
-    if (normalizedOverride) {
-      return {
-        range: normalizedOverride.startsWith("pm2@")
-          ? normalizedOverride.slice("pm2@".length)
-          : normalizedOverride,
-        selector: normalizedOverride.startsWith("pm2@")
-          ? normalizedOverride
-          : `pm2@${normalizedOverride}`
-      }
+  await installGlobalPackage(npmCommand, requirement.selector, npmOptions)
+  return {
+    changed: true,
+    installedVersion,
+    selector: requirement.selector,
+    prefix: paths.npmPrefix,
+  }
+}
+
+function resolveManagedPm2Requirement(manifest: LoadedRuntimeManifest, override: string | undefined): { range: string; selector: string } {
+  const normalizedOverride = override?.trim()
+  if (normalizedOverride) {
+    return {
+      range: normalizedOverride.startsWith("pm2@") ? normalizedOverride.slice("pm2@".length) : normalizedOverride,
+      selector: normalizedOverride.startsWith("pm2@") ? normalizedOverride : `pm2@${normalizedOverride}`,
     }
+  }
 
-    if (manifest.npmSync) {
-      try {
-        const npmManifest = validateNpmSyncManifest(manifest.npmSync)
-        const entry = npmManifest.packages.pm2
-        if (entry) {
-          const target = entry.target?.trim()
-          if (target) {
-            return {
-              range: target.startsWith("pm2@") ? target.slice("pm2@".length) : target,
-              selector: target.startsWith("pm2@") ? target : `pm2@${target}`
-            }
-          }
-
+  if (manifest.npmSync) {
+    try {
+      const npmManifest = validateNpmSyncManifest(manifest.npmSync)
+      const entry = npmManifest.packages.pm2
+      if (entry) {
+        const target = entry.target?.trim()
+        if (target) {
           return {
-            range: entry.version,
-            selector: `pm2@${entry.version}`
+            range: target.startsWith("pm2@") ? target.slice("pm2@".length) : target,
+            selector: target.startsWith("pm2@") ? target : `pm2@${target}`,
           }
         }
-      } catch (error) {
-        throw new RuntimeLifecycleError(
-          "Runtime manifest npmSync configuration is invalid for managed pm2 resolution.",
-          error instanceof Error ? { cause: error } : undefined
-        )
+
+        return {
+          range: entry.version,
+          selector: `pm2@${entry.version}`,
+        }
       }
-    }
-
-    return {
-      range: DEFAULT_MANAGED_PM2_VERSION,
-      selector: `pm2@${DEFAULT_MANAGED_PM2_VERSION}`
+    } catch (error) {
+      throw new RuntimeLifecycleError("Runtime manifest npmSync configuration is invalid for managed pm2 resolution.", error instanceof Error ? { cause: error } : undefined)
     }
   }
 
-  async function ensureManagedNpmPrefix(prefix: string): Promise<void> {
-    const requiredDirectories =
-      process.platform === "win32"
-        ? [join(prefix, "node_modules")]
-        : [join(prefix, "lib", "node_modules"), join(prefix, "bin")]
-
-    await Promise.all(requiredDirectories.map((directory) => mkdir(directory, { recursive: true })))
+  return {
+    range: DEFAULT_MANAGED_PM2_VERSION,
+    selector: `pm2@${DEFAULT_MANAGED_PM2_VERSION}`,
   }
+}
 
-  function createManagedNpmInstallEnvironment(
-    runtimePath: string,
-    baseEnv: NodeJS.ProcessEnv = process.env
-  ): NodeJS.ProcessEnv {
-    const runtimeBinDirectory = dirname(getRuntimeExecutablePaths(runtimePath).nodePath)
-    const pathKey = process.platform === "win32" ? "Path" : "PATH"
-    const existingPath =
-      process.platform === "win32" ? (baseEnv.Path ?? baseEnv.PATH ?? "") : (baseEnv.PATH ?? "")
+async function ensureManagedNpmPrefix(prefix: string): Promise<void> {
+  const requiredDirectories = process.platform === "win32" ? [join(prefix, "node_modules")] : [join(prefix, "lib", "node_modules"), join(prefix, "bin")]
 
-    return {
-      ...baseEnv,
-      [pathKey]: [runtimeBinDirectory, existingPath].filter(Boolean).join(
-        process.platform === "win32" ? ";" : ":"
-      )
+  await Promise.all(requiredDirectories.map((directory) => mkdir(directory, { recursive: true })))
+}
+
+function createManagedNpmInstallEnvironment(runtimePath: string, baseEnv: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const runtimeBinDirectory = dirname(getRuntimeExecutablePaths(runtimePath).nodePath)
+  const pathKey = process.platform === "win32" ? "Path" : "PATH"
+  const existingPath = process.platform === "win32" ? (baseEnv.Path ?? baseEnv.PATH ?? "") : (baseEnv.PATH ?? "")
+
+  return {
+    ...baseEnv,
+    [pathKey]: [runtimeBinDirectory, existingPath].filter(Boolean).join(process.platform === "win32" ? ";" : ":"),
+  }
+}
+
+function resolveHostNpmCommand(): string {
+  return process.platform === "win32" ? "npm.cmd" : "npm"
+}
+
+function parseInstalledGlobalPackageVersion(inventoryOutput: string, packageName: string): string | null {
+  try {
+    const parsed = JSON.parse(inventoryOutput) as {
+      dependencies?: Record<string, { version?: string }>
     }
+    return parsed.dependencies?.[packageName]?.version?.trim() || null
+  } catch {
+    return null
+  }
+}
+
+function isManagedPm2RequirementSatisfied(installedVersion: string, range: string): boolean {
+  if (range === "*") {
+    return true
   }
 
-  function resolveHostNpmCommand(): string {
-    return process.platform === "win32" ? "npm.cmd" : "npm"
-  }
-
-  function parseInstalledGlobalPackageVersion(
-    inventoryOutput: string,
-    packageName: string
-  ): string | null {
-    try {
-      const parsed = JSON.parse(inventoryOutput) as {
-        dependencies?: Record<string, { version?: string }>
-      }
-      return parsed.dependencies?.[packageName]?.version?.trim() || null
-    } catch {
-      return null
-    }
-  }
-
-  function isManagedPm2RequirementSatisfied(installedVersion: string, range: string): boolean {
-    if (range === "*") {
-      return true
-    }
-
-    return semver.validRange(range, { includePrerelease: true })
-      ? semver.satisfies(installedVersion, range, { includePrerelease: true })
-      : installedVersion === range
-  }
-async function cleanupManagedComponent(
-  allowedRoots: readonly string[],
-  ...paths: string[]
-): Promise<void> {
+  return semver.validRange(range, { includePrerelease: true }) ? semver.satisfies(installedVersion, range, { includePrerelease: true }) : installedVersion === range
+}
+async function cleanupManagedComponent(allowedRoots: readonly string[], ...paths: string[]): Promise<void> {
   for (const pathValue of paths) {
     if (!allowedRoots.some((rootPath) => isPathInsideRuntimeRoot(rootPath, pathValue))) {
-      throw new RuntimeLifecycleError(
-        `Refusing to clean path outside managed runtime root: ${pathValue}`
-      )
+      throw new RuntimeLifecycleError(`Refusing to clean path outside managed runtime root: ${pathValue}`)
     }
 
     await rm(pathValue, { recursive: true, force: true })
@@ -1271,32 +992,20 @@ async function materializeNodeWrappers(
   executables: {
     nodePath: string
     npmPath: string
-  }
+  },
 ): Promise<string[]> {
   await mkdir(binDirectory, { recursive: true })
-  return Promise.all([
-    writeExecutableWrapper(binDirectory, "node", executables.nodePath),
-    writeExecutableWrapper(binDirectory, "npm", executables.npmPath)
-  ])
+  return Promise.all([writeExecutableWrapper(binDirectory, "node", executables.nodePath), writeExecutableWrapper(binDirectory, "npm", executables.npmPath)])
 }
 
-async function writeExecutableWrapper(
-  binDirectory: string,
-  commandName: string,
-  targetPath: string
-): Promise<string> {
-  const wrapperPath =
-    process.platform === "win32"
-      ? join(binDirectory, `${commandName}.cmd`)
-      : join(binDirectory, commandName)
+async function writeExecutableWrapper(binDirectory: string, commandName: string, targetPath: string): Promise<string> {
+  const wrapperPath = process.platform === "win32" ? join(binDirectory, `${commandName}.cmd`) : join(binDirectory, commandName)
   const relativeTarget = relative(binDirectory, targetPath)
 
   await writeFile(
     wrapperPath,
-    process.platform === "win32"
-      ? `@echo off\r\n"%~dp0\\${relativeTarget.replaceAll("/", "\\")}" %*\r\n`
-      : `#!/usr/bin/env sh\nexec "$(dirname "$0")/${relativeTarget.replaceAll("\\", "/")}" "$@"\n`,
-    "utf8"
+    process.platform === "win32" ? `@echo off\r\n"%~dp0\\${relativeTarget.replaceAll("/", "\\")}" %*\r\n` : `#!/usr/bin/env sh\nexec "$(dirname "$0")/${relativeTarget.replaceAll("\\", "/")}" "$@"\n`,
+    "utf8",
   )
 
   if (process.platform !== "win32") {
@@ -1307,10 +1016,7 @@ async function writeExecutableWrapper(
 }
 
 async function removeWrapper(binDirectory: string, commandName: string): Promise<void> {
-  const wrapperPath =
-    process.platform === "win32"
-      ? join(binDirectory, `${commandName}.cmd`)
-      : join(binDirectory, commandName)
+  const wrapperPath = process.platform === "win32" ? join(binDirectory, `${commandName}.cmd`) : join(binDirectory, commandName)
   await rm(wrapperPath, { force: true })
 }
 
@@ -1327,7 +1033,7 @@ async function cleanupManagedPm2Service(
   manifest: LoadedRuntimeManifest,
   paths: ResolvedRuntimePaths,
   options: RuntimeLifecycleOptions,
-  logFilePath: string
+  logFilePath: string,
 ): Promise<void> {
   const service = asManagedPm2ServiceName(component.name)
   if (!service || !component.pm2) {
@@ -1339,23 +1045,17 @@ async function cleanupManagedPm2Service(
       manifestPath: manifest.manifestPath,
       runtimeRoot: paths.root,
       service,
-      action: "stop"
+      action: "stop",
     })
-    await writeRuntimeLog(
-      logFilePath,
-      `${component.name} PM2 stop result: ${stopResult.status} (${stopResult.appName})`
-    )
+    await writeRuntimeLog(logFilePath, `${component.name} PM2 stop result: ${stopResult.status} (${stopResult.appName})`)
 
     const deleteResult = await runManagedPm2Command({
       manifestPath: manifest.manifestPath,
       runtimeRoot: paths.root,
       service,
-      action: "delete"
+      action: "delete",
     })
-    await writeRuntimeLog(
-      logFilePath,
-      `${component.name} PM2 delete result: ${deleteResult.status} (${deleteResult.appName})`
-    )
+    await writeRuntimeLog(logFilePath, `${component.name} PM2 delete result: ${deleteResult.status} (${deleteResult.appName})`)
   } catch (error) {
     if (error instanceof ManagedPm2Error && options.verbose) {
       await writeRuntimeLog(logFilePath, `${component.name} PM2 cleanup warning: ${error.message}`)
@@ -1367,40 +1067,23 @@ async function cleanupManagedPm2Service(
 }
 
 function asManagedPm2ServiceName(value: string): ManagedPm2ServiceName | null {
-  return supportedPm2Services.includes(value as ManagedPm2ServiceName)
-    ? (value as ManagedPm2ServiceName)
-    : null
+  return supportedPm2Services.includes(value as ManagedPm2ServiceName) ? (value as ManagedPm2ServiceName) : null
 }
 
-function buildReleasedServiceDetails(
-  component: RuntimeComponentDefinition,
-  componentRoot: string,
-  componentDataHome: string,
-  isRemoval: boolean
-): Record<string, unknown> | undefined {
+function buildReleasedServiceDetails(component: RuntimeComponentDefinition, componentRoot: string, componentDataHome: string, isRemoval: boolean): Record<string, unknown> | undefined {
   if (!component.releasedService) {
     return undefined
   }
 
   const details: Record<string, unknown> = {
     releasedPayloadPath: resolveReleasedServicePath(component.releasedService.dllPath, componentRoot),
-    releasedWorkingDirectory: resolveReleasedServicePath(
-      component.releasedService.workingDirectory,
-      componentRoot
-    ),
-    launchAssetsDirectory: join(
-      componentDataHome,
-      component.releasedService.runtimeFilesDir ?? "pm2-runtime"
-    )
+    releasedWorkingDirectory: resolveReleasedServicePath(component.releasedService.workingDirectory, componentRoot),
+    launchAssetsDirectory: join(componentDataHome, component.releasedService.runtimeFilesDir ?? "pm2-runtime"),
   }
-  details.releasedServiceReady =
-    !isRemoval &&
-    existsSync(String(details.releasedPayloadPath)) &&
-    existsSync(String(details.releasedWorkingDirectory))
+  details.releasedServiceReady = !isRemoval && existsSync(String(details.releasedPayloadPath)) && existsSync(String(details.releasedWorkingDirectory))
 
   if (isRemoval) {
-    details.cleanupSummary =
-      "Released-service PM2 app cleanup completed before launch assets were removed."
+    details.cleanupSummary = "Released-service PM2 app cleanup completed before launch assets were removed."
   } else {
     details.readinessSummary = details.releasedServiceReady
       ? "Released-service payload validated and launch assets prepared for `hagiscript pm2 server start`."
@@ -1416,7 +1099,7 @@ async function resolveNodeRuntimeForPhase(
   desiredVersion: string | undefined,
   currentVerification: Awaited<ReturnType<typeof verifyNodeRuntime>>,
   downloadCache: boolean | undefined,
-  downloadCacheDir: string | undefined
+  downloadCacheDir: string | undefined,
 ): Promise<{
   targetDirectory: string
   nodePath: string
@@ -1424,17 +1107,13 @@ async function resolveNodeRuntimeForPhase(
   nodeVersion: string
   npmVersion: string
 }> {
-  if (
-    phase === "update" &&
-    currentVerification.valid &&
-    normalizeVersion(currentVerification.nodeVersion) === normalizeVersion(desiredVersion)
-  ) {
+  if (phase === "update" && currentVerification.valid && normalizeVersion(currentVerification.nodeVersion) === normalizeVersion(desiredVersion)) {
     return {
       targetDirectory: currentVerification.targetDirectory,
       nodePath: currentVerification.nodePath ?? "",
       npmPath: currentVerification.npmPath ?? "",
       nodeVersion: currentVerification.nodeVersion ?? "",
-      npmVersion: currentVerification.npmVersion ?? ""
+      npmVersion: currentVerification.npmVersion ?? "",
     }
   }
 
@@ -1443,14 +1122,14 @@ async function resolveNodeRuntimeForPhase(
       targetDirectory,
       versionSelector: desiredVersion,
       downloadCacheEnabled: downloadCache,
-      downloadCacheDirectory: downloadCacheDir
+      downloadCacheDirectory: downloadCacheDir,
     })
     return {
       targetDirectory: installed.targetDirectory,
       nodePath: installed.nodePath,
       npmPath: installed.npmPath,
       nodeVersion: installed.version,
-      npmVersion: installed.npmVersion
+      npmVersion: installed.npmVersion,
     }
   }
 
@@ -1458,6 +1137,6 @@ async function resolveNodeRuntimeForPhase(
     targetDirectory,
     versionSelector: desiredVersion,
     downloadCacheEnabled: downloadCache,
-    downloadCacheDirectory: downloadCacheDir
+    downloadCacheDirectory: downloadCacheDir,
   })
 }

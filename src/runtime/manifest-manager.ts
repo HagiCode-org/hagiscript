@@ -1,11 +1,7 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { parse, stringify } from "yaml"
-import {
-  getDefaultRuntimeManifestPath,
-  loadRuntimeManifest,
-  type LoadedRuntimeManifest
-} from "./runtime-manifest.js"
+import { getDefaultRuntimeManifestPath, loadRuntimeManifest, type LoadedRuntimeManifest } from "./runtime-manifest.js"
 
 const DEFAULT_INIT_MANIFEST_PATH = "hagiscript.manifest.yaml"
 
@@ -71,14 +67,10 @@ export class RuntimeManifestMutationError extends Error {
   }
 }
 
-export async function initRuntimeManifest(
-  options: InitRuntimeManifestOptions = { manifestPath: DEFAULT_INIT_MANIFEST_PATH }
-): Promise<RuntimeManifestMutationResult> {
+export async function initRuntimeManifest(options: InitRuntimeManifestOptions = { manifestPath: DEFAULT_INIT_MANIFEST_PATH }): Promise<RuntimeManifestMutationResult> {
   const manifestPath = resolve(options.manifestPath || DEFAULT_INIT_MANIFEST_PATH)
   if (!(options.force ?? false) && (await fileExists(manifestPath))) {
-    throw new RuntimeManifestMutationError(
-      `Manifest already exists: ${manifestPath}. Use --force to overwrite it.`
-    )
+    throw new RuntimeManifestMutationError(`Manifest already exists: ${manifestPath}. Use --force to overwrite it.`)
   }
 
   const defaultManifestPath = getDefaultRuntimeManifestPath()
@@ -86,7 +78,7 @@ export async function initRuntimeManifest(
   const changedFields = applyRuntimeManifestUpdates(manifestObject, {
     pathUpdates: options.pathUpdates,
     npmPackageUpdates: options.npmPackageUpdates,
-    serverActiveVersion: options.serverActiveVersion
+    serverActiveVersion: options.serverActiveVersion,
   })
 
   await writeRuntimeManifestObject(manifestPath, manifestObject)
@@ -94,13 +86,11 @@ export async function initRuntimeManifest(
   return {
     manifestPath,
     manifest,
-    changedFields
+    changedFields,
   }
 }
 
-export async function updateRuntimeManifest(
-  options: RuntimeManifestMutationOptions
-): Promise<RuntimeManifestMutationResult> {
+export async function updateRuntimeManifest(options: RuntimeManifestMutationOptions): Promise<RuntimeManifestMutationResult> {
   const manifestPath = resolve(options.manifestPath)
   const manifestObject = await readRuntimeManifestObject(manifestPath)
   const changedFields = applyRuntimeManifestUpdates(manifestObject, options)
@@ -114,13 +104,11 @@ export async function updateRuntimeManifest(
   return {
     manifestPath,
     manifest,
-    changedFields
+    changedFields,
   }
 }
 
-export async function readRuntimeManifestSummary(
-  manifestPath?: string
-): Promise<RuntimeManifestSummary> {
+export async function readRuntimeManifestSummary(manifestPath?: string): Promise<RuntimeManifestSummary> {
   const manifest = await loadRuntimeManifest({ manifestPath })
   const serverComponent = manifest.componentMap.get("server")
   const packages = readManifestNpmPackages(manifest.npmSync)
@@ -130,7 +118,7 @@ export async function readRuntimeManifestSummary(
     runtime: {
       name: manifest.runtime.name,
       version: manifest.runtime.version,
-      hagicodeInstance: manifest.runtime.hagicodeInstance
+      hagicodeInstance: manifest.runtime.hagicodeInstance,
     },
     paths: {
       runtimeRoot: manifest.paths.runtimeRoot,
@@ -138,17 +126,15 @@ export async function readRuntimeManifestSummary(
       runtimeDataRoot: manifest.paths.runtimeDataRoot,
       serverProgramRoot: manifest.paths.serverProgramRoot,
       serverDataRoot: manifest.paths.serverDataRoot,
-      npmPrefix: manifest.paths.npmPrefix
+      npmPrefix: manifest.paths.npmPrefix,
     },
     serverActiveVersion: serverComponent?.releasedService?.activeVersion,
     components: manifest.components.map((component) => component.name),
-    npmPackages: packages
+    npmPackages: packages,
   }
 }
 
-export function renderRuntimeManifestSummaryText(
-  summary: RuntimeManifestSummary
-): string {
+export function renderRuntimeManifestSummaryText(summary: RuntimeManifestSummary): string {
   return [
     "Manifest.",
     `Path: ${summary.manifestPath}`,
@@ -167,41 +153,29 @@ export function renderRuntimeManifestSummaryText(
       ? ["Managed npm packages: (none)"]
       : [
           "Managed npm packages:",
-          ...summary.npmPackages.map(
-            (entry) =>
-              `  - ${entry.packageName} version=${entry.version ?? "(unspecified)"} target=${entry.target ?? entry.version ?? "(unspecified)"}`
-          )
-        ])
+          ...summary.npmPackages.map((entry) => `  - ${entry.packageName} version=${entry.version ?? "(unspecified)"} target=${entry.target ?? entry.version ?? "(unspecified)"}`),
+        ]),
   ].join("\n")
 }
 
-async function readRuntimeManifestObject(
-  manifestPath: string
-): Promise<Record<string, unknown>> {
+async function readRuntimeManifestObject(manifestPath: string): Promise<Record<string, unknown>> {
   let parsed: unknown
 
   try {
     parsed = parse(await readFile(manifestPath, "utf8"))
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    throw new RuntimeManifestMutationError(
-      `Failed to read manifest ${manifestPath}: ${message}`
-    )
+    throw new RuntimeManifestMutationError(`Failed to read manifest ${manifestPath}: ${message}`)
   }
 
   if (!isRecord(parsed)) {
-    throw new RuntimeManifestMutationError(
-      `Manifest ${manifestPath} must be a YAML object.`
-    )
+    throw new RuntimeManifestMutationError(`Manifest ${manifestPath} must be a YAML object.`)
   }
 
   return parsed
 }
 
-async function writeRuntimeManifestObject(
-  manifestPath: string,
-  manifestObject: Record<string, unknown>
-): Promise<void> {
+async function writeRuntimeManifestObject(manifestPath: string, manifestObject: Record<string, unknown>): Promise<void> {
   await mkdir(dirname(manifestPath), { recursive: true })
   await writeFile(manifestPath, stringify(manifestObject), "utf8")
 }
@@ -212,7 +186,7 @@ function applyRuntimeManifestUpdates(
     pathUpdates?: RuntimeManifestPathUpdates
     npmPackageUpdates?: readonly RuntimeManifestNpmPackageUpdate[]
     serverActiveVersion?: string
-  }
+  },
 ): string[] {
   const changedFields: string[] = []
   const pathsObject = ensureObject(manifestObject, "paths")
@@ -245,10 +219,7 @@ function applyRuntimeManifestUpdates(
   return changedFields
 }
 
-function findNamedComponent(
-  manifestObject: Record<string, unknown>,
-  componentName: string
-): Record<string, unknown> {
+function findNamedComponent(manifestObject: Record<string, unknown>, componentName: string): Record<string, unknown> {
   const components = manifestObject.components
   if (!Array.isArray(components)) {
     throw new RuntimeManifestMutationError("Manifest components must be an array.")
@@ -260,15 +231,10 @@ function findNamedComponent(
     }
   }
 
-  throw new RuntimeManifestMutationError(
-    `Manifest does not define a ${componentName} component.`
-  )
+  throw new RuntimeManifestMutationError(`Manifest does not define a ${componentName} component.`)
 }
 
-function ensureObject(
-  owner: Record<string, unknown>,
-  key: string
-): Record<string, unknown> {
+function ensureObject(owner: Record<string, unknown>, key: string): Record<string, unknown> {
   const current = owner[key]
   if (isRecord(current)) {
     return current
@@ -279,9 +245,7 @@ function ensureObject(
   return next
 }
 
-function readManifestNpmPackages(
-  npmSync: LoadedRuntimeManifest["npmSync"]
-): RuntimeManifestSummary["npmPackages"] {
+function readManifestNpmPackages(npmSync: LoadedRuntimeManifest["npmSync"]): RuntimeManifestSummary["npmPackages"] {
   const packages = npmSync?.packages
   if (!isRecord(packages)) {
     return []
@@ -294,10 +258,10 @@ function readManifestNpmPackages(
             {
               packageName,
               version: typeof value.version === "string" ? value.version : undefined,
-              target: typeof value.target === "string" ? value.target : undefined
-            }
+              target: typeof value.target === "string" ? value.target : undefined,
+            },
           ]
-        : []
+        : [],
     )
     .sort((left, right) => left.packageName.localeCompare(right.packageName))
 }

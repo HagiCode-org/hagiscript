@@ -1,32 +1,10 @@
 import { Command } from "commander"
-import {
-  executeComponentServiceAction,
-  renderComponentServiceResultText,
-  type DedicatedComponentAction,
-  type DedicatedComponentName
-} from "../runtime/component-service-manager.js"
-import {
-  applyDedicatedComponentCommonOptions,
-  applyDedicatedComponentLogOptions,
-  type DedicatedComponentCommandOptions,
-  validateDedicatedPathOption
-} from "./component-command-options.js"
+import { executeComponentServiceAction, renderComponentServiceResultText, type DedicatedComponentAction, type DedicatedComponentName } from "../runtime/component-service-manager.js"
+import { applyDedicatedComponentCommonOptions, applyDedicatedComponentLogOptions, type DedicatedComponentCommandOptions, validateDedicatedPathOption } from "./component-command-options.js"
 
-const supportedActions: readonly DedicatedComponentAction[] = [
-  "exact",
-  "start",
-  "stop",
-  "restart",
-  "status",
-  "env",
-  "logs"
-]
+const supportedActions: readonly DedicatedComponentAction[] = ["exact", "start", "stop", "restart", "status", "env", "logs"]
 
-export function registerDedicatedComponentCommand(
-  program: Command,
-  component: DedicatedComponentName,
-  description: string
-): void {
+export function registerDedicatedComponentCommand(program: Command, component: DedicatedComponentName, description: string): void {
   const group = program.command(component).description(description)
 
   for (const action of supportedActions) {
@@ -38,14 +16,10 @@ export function registerDedicatedComponentCommand(
           manifestPath: validateDedicatedPathOption(options.fromManifest, "--from-manifest"),
           runtimeRoot: validateDedicatedPathOption(options.runtimeRoot, "--runtime-root"),
           externalNodePath: validateDedicatedPathOption(options.externalNodePath, "--external-node-path"),
-          lines: options.lines
+          lines: options.lines,
         })
 
-        process.stdout.write(
-          options.json
-            ? `${JSON.stringify(result, null, 2)}\n`
-            : `${renderComponentServiceResultText(result)}\n`
-        )
+        process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${renderComponentServiceResultText(result)}\n`)
       } catch (error) {
         subcommand.error(error instanceof Error ? error.message : String(error), { exitCode: 1 })
       }
@@ -53,17 +27,11 @@ export function registerDedicatedComponentCommand(
   }
 
   group.on("command:*", (operands: string[]) => {
-    group.error(
-      `Unsupported ${component} action "${operands[0] ?? ""}". Supported actions: ${supportedActions.join(", ")}.`,
-      { exitCode: 1 }
-    )
+    group.error(`Unsupported ${component} action "${operands[0] ?? ""}". Supported actions: ${supportedActions.join(", ")}.`, { exitCode: 1 })
   })
 }
 
-function describeAction(
-  component: DedicatedComponentName,
-  action: DedicatedComponentAction
-): string {
+function describeAction(component: DedicatedComponentName, action: DedicatedComponentAction): string {
   switch (action) {
     case "exact":
       return `extract the packaged ${component} .7z runtime into the managed extracted-runtime directory`

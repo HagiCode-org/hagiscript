@@ -33,9 +33,9 @@
     "build": "node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -p tsconfig.json",
     "build:sdk": "rm -rf sdk/dist && pnpm run sync-sdk-version && pnpm run build && node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -p sdk/tsconfig.json && cp sdk/package.json sdk/dist/package.json",
     "clean": "rm -rf dist .vitest-temp .tmp coverage",
-    "dev": "tsx src/cli.ts",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "dev": "vpx src/cli.ts",
+    "format": "vp fmt .",
+    "format:check": "vp fmt --check .",
     "lint": "eslint .",
     "integration:installed-runtime": "node scripts/integration-installed-runtime.mjs",
     "playground:manifest:generate": "node scripts/generate-playground-manifest.mjs",
@@ -55,8 +55,8 @@
     "publish:prepare-dev-version": "node scripts/prepare-dev-version.mjs",
     "publish:verify-release": "node scripts/verify-release-version.mjs",
     "sync-sdk-version": "node scripts/sync-sdk-version.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vp test run",
+    "test:watch": "vp test",
     "playground2:manifest:generate": "PLAYGROUND_INSTANCE_NAME=hagiscript_playground_2 PLAYGROUND_RUNTIME_ROOT=./playground/runtime-root-2 PLAYGROUND_MANIFEST_PATH=./playground/generated/manifest-2.yaml PLAYGROUND_SERVER_PORT=39152 PLAYGROUND_CODE_SERVER_PORT=8081 node scripts/generate-playground-manifest.mjs",
     "playground2:runtime:install": "pnpm run playground2:manifest:generate && CODE_SERVER_BIND_PORT=8081 pnpm run dev runtime install --from-manifest ./playground/generated/manifest-2.yaml --runtime-root ./playground/runtime-root-2",
     "playground2:runtime:state": "pnpm run playground2:manifest:generate && pnpm run dev runtime state --from-manifest ./playground/generated/manifest-2.yaml --runtime-root ./playground/runtime-root-2 --json",
@@ -104,11 +104,9 @@
     "@types/node": "^24.5.2",
     "@types/semver": "^7.7.1",
     "eslint": "^9.38.0",
-    "prettier": "^3.6.2",
-    "tsx": "^4.20.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.46.2",
-    "vitest": "^5.0.5"
+    "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@12.16.1"
 }

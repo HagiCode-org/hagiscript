@@ -1,22 +1,14 @@
 #!/usr/bin/env node
 import path from "node:path"
 import process from "node:process"
-import {
-  ensureDirectory,
-  readRuntimeScriptContext,
-  writeComponentMarker
-} from "../lib/runtime-script-lib.mjs"
+import { ensureDirectory, readRuntimeScriptContext, writeComponentMarker } from "../lib/runtime-script-lib.mjs"
 
 const context = readRuntimeScriptContext()
-const dllPath = resolveReleasedServicePath(
-  "HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_ABSOLUTE_PATH",
-  "HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_PATH",
-  context.componentRoot
-)
+const dllPath = resolveReleasedServicePath("HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_ABSOLUTE_PATH", "HAGISCRIPT_RUNTIME_RELEASED_SERVICE_DLL_PATH", context.componentRoot)
 const workingDirectory = resolveReleasedServicePath(
   "HAGISCRIPT_RUNTIME_RELEASED_SERVICE_WORKING_DIRECTORY_ABSOLUTE_PATH",
   "HAGISCRIPT_RUNTIME_RELEASED_SERVICE_WORKING_DIRECTORY",
-  context.componentRoot
+  context.componentRoot,
 )
 const payloadExists = await pathExists(dllPath)
 const workingDirectoryExists = await pathExists(workingDirectory)
@@ -30,13 +22,9 @@ await writeComponentMarker(context, {
   workingDirectoryExists,
   runtimeHome: context.runtimeHome,
   runtimeDataHome: context.runtimeDataHome,
-  pm2Home: context.componentPm2Home
+  pm2Home: context.componentPm2Home,
 })
-process.stdout.write(
-  payloadExists && workingDirectoryExists
-    ? `Validated released server payload at ${dllPath}\n`
-    : `Released server payload is not staged yet; expected ${dllPath}\n`
-)
+process.stdout.write(payloadExists && workingDirectoryExists ? `Validated released server payload at ${dllPath}\n` : `Released server payload is not staged yet; expected ${dllPath}\n`)
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim()

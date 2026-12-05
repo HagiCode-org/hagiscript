@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 const pm2ManagerMocks = vi.hoisted(() => ({
   runManagedPm2Command: vi.fn(async () => ({
@@ -21,7 +21,7 @@ const pm2ManagerMocks = vi.hoisted(() => ({
     status: "online",
     pid: 4242,
     stdout: "[]",
-    stderr: ""
+    stderr: "",
   })),
   resolveManagedPm2Environment: vi.fn(async () => ({
     service: "server",
@@ -37,7 +37,7 @@ const pm2ManagerMocks = vi.hoisted(() => ({
       HAGICODE_RUNTIME_HOME: "/tmp/runtime/program",
       hagicode_instance: "fixture",
       ASPNETCORE_URLS: "http://127.0.0.1:39150",
-      PATH: "/tmp/runtime/program/bin:/usr/bin"
+      PATH: "/tmp/runtime/program/bin:/usr/bin",
     },
     pathKey: "PATH",
     pathEntries: ["/tmp/runtime/program/components/node/bin", "/tmp/runtime/runtime-data/npm/bin"],
@@ -52,11 +52,11 @@ const pm2ManagerMocks = vi.hoisted(() => ({
     dotnetPath: "/tmp/runtime/program/components/dotnet/current/dotnet",
     runtimeFilesDir: "/tmp/runtime/runtime-data/server/pm2-runtime",
     ecosystemPath: "/tmp/runtime/runtime-data/server/pm2-runtime/ecosystem.config.cjs",
-    envFilePath: "/tmp/runtime/runtime-data/server/pm2-runtime/.env"
+    envFilePath: "/tmp/runtime/runtime-data/server/pm2-runtime/.env",
   })),
   renderManagedPm2StatusText: vi.fn(() => "pm2 status output"),
   renderManagedPm2EnvironmentText: vi.fn(() => "pm2 env output"),
-  supportedPm2Services: ["server", "code-server"]
+  supportedPm2Services: ["server", "code-server"],
 }))
 
 vi.mock("../runtime/pm2-manager.js", () => pm2ManagerMocks)
@@ -74,25 +74,15 @@ describe("pm2 CLI commands", () => {
   it("passes service, action, and runtime options to the PM2 manager", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-        "hagiscript",
-        "pm2",
-        "server",
-        "restart",
-        "--runtime-root",
-        "/tmp/runtime-root"
-      ])
+    await runCli(["node", "hagiscript", "pm2", "server", "restart", "--runtime-root", "/tmp/runtime-root"])
 
     expect(pm2ManagerMocks.runManagedPm2Command).toHaveBeenCalledWith({
       manifestPath: undefined,
       runtimeRoot: "/tmp/runtime-root",
       service: "server",
-      action: "restart"
+      action: "restart",
     })
-    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain(
-      "pm2 status output"
-    )
+    expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain("pm2 status output")
 
     stdout.mockRestore()
   })
@@ -100,26 +90,18 @@ describe("pm2 CLI commands", () => {
   it("prints the reusable startup environment for a managed service", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "pm2",
-      "server",
-      "env",
-      "--runtime-root",
-      "/tmp/runtime-root"
-    ])
+    await runCli(["node", "hagiscript", "pm2", "server", "env", "--runtime-root", "/tmp/runtime-root"])
 
     expect(pm2ManagerMocks.resolveManagedPm2Environment).toHaveBeenCalledWith({
       manifestPath: undefined,
       runtimeRoot: "/tmp/runtime-root",
-      service: "server"
+      service: "server",
     })
     expect(pm2ManagerMocks.runManagedPm2Command).not.toHaveBeenCalledWith(
       expect.objectContaining({
         service: "server",
-        action: "env"
-      })
+        action: "env",
+      }),
     )
     expect(stdout.mock.calls.map(([value]) => String(value)).join("")).toContain("pm2 env output")
 
@@ -129,25 +111,16 @@ describe("pm2 CLI commands", () => {
   it("forwards --external-node-path to PM2 actions and to env", async () => {
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true)
 
-    await runCli([
-      "node",
-      "hagiscript",
-      "pm2",
-      "server",
-      "start",
-      "--runtime-root",
-      "/tmp/runtime-root",
-      "--external-node-path",
-      "/opt/node/bin/node"
-    ])
+    await runCli(["node", "hagiscript", "pm2", "server", "start", "--runtime-root", "/tmp/runtime-root", "--external-node-path", "/opt/node/bin/node"])
     expect(pm2ManagerMocks.runManagedPm2Command).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: "start", externalNodePath: "/opt/node/bin/node" })
+      expect.objectContaining({
+        action: "start",
+        externalNodePath: "/opt/node/bin/node",
+      }),
     )
 
     await runCli(["node", "hagiscript", "pm2", "server", "env", "--external-node-path", "/opt/node/bin/node"])
-    expect(pm2ManagerMocks.resolveManagedPm2Environment).toHaveBeenLastCalledWith(
-      expect.objectContaining({ externalNodePath: "/opt/node/bin/node" })
-    )
+    expect(pm2ManagerMocks.resolveManagedPm2Environment).toHaveBeenLastCalledWith(expect.objectContaining({ externalNodePath: "/opt/node/bin/node" }))
 
     stdout.mockRestore()
   })
@@ -164,7 +137,7 @@ describe("pm2 CLI commands", () => {
 
   it.each([
     ["an empty value", ""],
-    ["a null byte", "/opt/node\0/bin/node"]
+    ["a null byte", "/opt/node\0/bin/node"],
   ])("rejects %s for --external-node-path before running a PM2 action", async (_label, value) => {
     const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never)
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true)

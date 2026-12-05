@@ -5,12 +5,7 @@ import { createHash } from "node:crypto"
 import process from "node:process"
 import semver from "semver"
 import { parse as parseYaml } from "yaml"
-import {
-  copyFileFromCache,
-  isDownloadCacheEnabled,
-  resolveDownloadCacheDirectory,
-  storeFileInCache
-} from "./download-cache.js"
+import { copyFileFromCache, isDownloadCacheEnabled, resolveDownloadCacheDirectory, storeFileInCache } from "./download-cache.js"
 import { runCommand, type CommandRunner } from "./command-launch.js"
 import {
   resolveManagedPm2Environment,
@@ -19,27 +14,11 @@ import {
   type ManagedPm2Action,
   type ManagedPm2CommandResult,
   type ManagedPm2ServiceName,
-  type ManagedPm2EnvironmentResult
+  type ManagedPm2EnvironmentResult,
 } from "./pm2-manager.js"
-import {
-  loadRuntimeManifest,
-  type RuntimeComponentDefinition,
-  type LoadedRuntimeManifest
-} from "./runtime-manifest.js"
-import {
-  getComponentConfigDirectory,
-  getServerSharedDataRoot,
-  getServerVersionRoot,
-  resolveRuntimePaths,
-  type ResolvedRuntimePaths
-} from "./runtime-paths.js"
-import {
-  ensureManagedPm2Package,
-  installRuntime,
-  queryRuntimeState,
-  type RuntimeStateReport,
-  type RuntimeLifecycleResult,
-} from "./runtime-manager.js"
+import { loadRuntimeManifest, type RuntimeComponentDefinition, type LoadedRuntimeManifest } from "./runtime-manifest.js"
+import { getComponentConfigDirectory, getServerSharedDataRoot, getServerVersionRoot, resolveRuntimePaths, type ResolvedRuntimePaths } from "./runtime-paths.js"
+import { ensureManagedPm2Package, installRuntime, queryRuntimeState, type RuntimeStateReport, type RuntimeLifecycleResult } from "./runtime-manager.js"
 import { getManagedServerConfig } from "./server-config.js"
 import {
   listManagedServerVersions as listManagedServerVersionSummaries,
@@ -48,16 +27,11 @@ import {
   removeManagedServerVersion as removeInstalledManagedServerVersion,
   resolveManagedServerVersionStateContext,
   setActiveManagedServerVersion,
-  type ManagedServerVersionSummary
+  type ManagedServerVersionSummary,
 } from "./server-version-state.js"
 import { extractZipArchive } from "./zip-extract.js"
 
-export type ManagedServerSourceKind =
-  | "github-release"
-  | "http-index"
-  | "direct-url"
-  | "local-archive"
-  | "local-folder"
+export type ManagedServerSourceKind = "github-release" | "http-index" | "direct-url" | "local-archive" | "local-folder"
 
 export interface ManagedServerInstallOptions {
   manifestPath?: string
@@ -81,11 +55,7 @@ export interface ManagedServerInstallOptions {
   logger?: (message: string) => void
   fetchImpl?: typeof fetch
   runner?: CommandRunner
-  extractArchive?: (
-    archivePath: string,
-    extractRoot: string,
-    runner: CommandRunner
-  ) => Promise<void>
+  extractArchive?: (archivePath: string, extractRoot: string, runner: CommandRunner) => Promise<void>
   installRuntimeFn?: typeof installRuntime
   queryRuntimeStateFn?: typeof queryRuntimeState
 }
@@ -229,9 +199,7 @@ interface NormalizedHttpIndexVersion {
 const DEFAULT_GITHUB_REPOSITORY = "HagiCode-org/releases"
 const DEFAULT_GITHUB_TAG = "latest"
 const DEFAULT_SERVER_HTTP_INDEX_URL = "https://index.hagicode.com/server/index.json"
-const LEGACY_SERVER_HTTP_INDEX_URLS = new Set([
-  "https://server.dl.hagicode.com/index.json"
-])
+const LEGACY_SERVER_HTTP_INDEX_URLS = new Set(["https://server.dl.hagicode.com/index.json"])
 const DEFAULT_CODE_SERVER_HOST = "127.0.0.1"
 const DEFAULT_CODE_SERVER_PORT = 8080
 const DEFAULT_CODE_SERVER_AUTH_MODE = "none"
@@ -239,9 +207,7 @@ const MANAGED_SERVER_INTEGRATION_DEPENDENCIES: readonly ManagedPm2ServiceName[] 
 const VSCODE_SERVER_SOURCE_EXTERNAL = "external"
 const VSCODE_SERVER_SECRET_SOURCE_BOOTSTRAP = "bootstrap"
 
-export async function installManagedServer(
-  options: ManagedServerInstallOptions = {}
-): Promise<ManagedServerInstallResult> {
+export async function installManagedServer(options: ManagedServerInstallOptions = {}): Promise<ManagedServerInstallResult> {
   const logger = options.logger ?? (() => undefined)
   const runner = options.runner ?? runCommand
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
@@ -259,7 +225,7 @@ export async function installManagedServer(
       runner,
       serverComponent,
       force: options.force ?? false,
-      extractArchive: options.extractArchive
+      extractArchive: options.extractArchive,
     })
 
     const installRuntimeFn = options.installRuntimeFn ?? installRuntime
@@ -273,19 +239,19 @@ export async function installManagedServer(
       downloadCacheDir: options.downloadCacheDir,
       npmRegistryMirror: options.registryMirror,
       pm2VersionOverride: options.pm2Version,
-      logger
+      logger,
     })
 
     if (options.ensurePm2 ?? true) {
       await ensureManagedPm2Package(manifest, paths, runtimeLifecycle.state, {
         npmRegistryMirror: options.registryMirror,
-        pm2VersionOverride: options.pm2Version
+        pm2VersionOverride: options.pm2Version,
       })
     }
 
     const versionStateContext = await resolveManagedServerVersionStateContext({
       manifestPath: options.manifestPath,
-      runtimeRoot: options.runtimeRoot
+      runtimeRoot: options.runtimeRoot,
     })
     const sharedDataRoot = getServerSharedDataRoot(versionStateContext.paths)
     await registerManagedServerVersion(versionStateContext.statePath, {
@@ -295,14 +261,14 @@ export async function installManagedServer(
       source: {
         kind: archive.kind,
         locator: archive.locator,
-        assetName: archive.assetName
-      }
+        assetName: archive.assetName,
+      },
     })
 
     const queryRuntimeStateFn = options.queryRuntimeStateFn ?? queryRuntimeState
     const runtimeState = await queryRuntimeStateFn({
       manifestPath: options.manifestPath,
-      runtimeRoot: options.runtimeRoot
+      runtimeRoot: options.runtimeRoot,
     })
 
     return {
@@ -310,7 +276,7 @@ export async function installManagedServer(
         kind: archive.kind,
         locator: archive.locator,
         version: archive.version,
-        assetName: archive.assetName
+        assetName: archive.assetName,
       },
       installedVersion,
       activeVersion: installedVersion,
@@ -322,26 +288,16 @@ export async function installManagedServer(
       runtimeState,
       pm2: {
         ensured: options.ensurePm2 ?? true,
-        versionRange: options.ensurePm2 === false ? null : normalizePm2Version(options.pm2Version)
-      }
+        versionRange: options.ensurePm2 === false ? null : normalizePm2Version(options.pm2Version),
+      },
     }
   } finally {
     await archive.cleanup()
   }
 }
 
-function applyManifestServerInstallDefaults(
-  manifest: Awaited<ReturnType<typeof loadRuntimeManifest>>,
-  options: ManagedServerInstallOptions
-): ManagedServerInstallOptions {
-  if (
-    options.archivePath ||
-    options.packageDirectory ||
-    options.url ||
-    options.indexUrl ||
-    options.indexChannel ||
-    options.indexVersion
-  ) {
+function applyManifestServerInstallDefaults(manifest: Awaited<ReturnType<typeof loadRuntimeManifest>>, options: ManagedServerInstallOptions): ManagedServerInstallOptions {
+  if (options.archivePath || options.packageDirectory || options.url || options.indexUrl || options.indexChannel || options.indexVersion) {
     return options
   }
 
@@ -353,19 +309,15 @@ function applyManifestServerInstallDefaults(
 
   return {
     ...options,
-    indexVersion: activeVersion
+    indexVersion: activeVersion,
   }
 }
 
-export async function startManagedServer(
-  options: ManagedServerLifecycleOptions = {}
-): Promise<ManagedPm2CommandResult> {
+export async function startManagedServer(options: ManagedServerLifecycleOptions = {}): Promise<ManagedPm2CommandResult> {
   return runManagedServerAction("start", options)
 }
 
-export async function listManagedServerVersions(
-  options: ManagedServerVersionOptions = {}
-): Promise<ManagedServerListResult> {
+export async function listManagedServerVersions(options: ManagedServerVersionOptions = {}): Promise<ManagedServerListResult> {
   const context = await resolveManagedServerVersionStateContext(options)
   const state = await readManagedServerVersionState(context.statePath)
 
@@ -373,13 +325,11 @@ export async function listManagedServerVersions(
     activeVersion: state.activeVersion,
     versions: await listManagedServerVersionSummaries(context.statePath),
     statePath: context.statePath,
-    sharedDataRoot: getServerSharedDataRoot(context.paths)
+    sharedDataRoot: getServerSharedDataRoot(context.paths),
   }
 }
 
-export async function useManagedServerVersion(
-  options: ManagedServerUseVersionOptions
-): Promise<ManagedServerUseVersionResult> {
+export async function useManagedServerVersion(options: ManagedServerUseVersionOptions): Promise<ManagedServerUseVersionResult> {
   const version = options.version.trim()
   if (!version) {
     throw new ManagedServerError("Managed server version must be a non-empty string.")
@@ -393,13 +343,11 @@ export async function useManagedServerVersion(
   return {
     previousActiveVersion,
     activeVersion: version,
-    statePath: context.statePath
+    statePath: context.statePath,
   }
 }
 
-export async function removeManagedServerInstalledVersion(
-  options: ManagedServerRemoveVersionOptions
-): Promise<ManagedServerRemoveVersionResult> {
+export async function removeManagedServerInstalledVersion(options: ManagedServerRemoveVersionOptions): Promise<ManagedServerRemoveVersionResult> {
   const version = options.version.trim()
   if (!version) {
     throw new ManagedServerError("Managed server version must be a non-empty string.")
@@ -412,9 +360,7 @@ export async function removeManagedServerInstalledVersion(
     throw new ManagedServerError(`Managed server version ${version} is not installed.`)
   }
   if (state.activeVersion === version) {
-    throw new ManagedServerError(
-      `Managed server version ${version} is currently active and cannot be removed.`
-    )
+    throw new ManagedServerError(`Managed server version ${version} is currently active and cannot be removed.`)
   }
 
   await removeManagedServerInstallPath(installedVersion.installPath, options)
@@ -424,14 +370,11 @@ export async function removeManagedServerInstalledVersion(
     activeVersion: nextState.activeVersion,
     removedVersion: version,
     removedPath: installedVersion.installPath,
-    statePath: context.statePath
+    statePath: context.statePath,
   }
 }
 
-async function removeManagedServerInstallPath(
-  installPath: string,
-  options: Pick<ManagedServerRemoveVersionOptions, "removeDirectoryFn" | "retryDelayMs">
-): Promise<void> {
+async function removeManagedServerInstallPath(installPath: string, options: Pick<ManagedServerRemoveVersionOptions, "removeDirectoryFn" | "retryDelayMs">): Promise<void> {
   const removeDirectoryFn = options.removeDirectoryFn ?? rm
   const retryDelayMs = options.retryDelayMs ?? MANAGED_SERVER_REMOVE_RETRY_DELAY_MS
 
@@ -440,10 +383,7 @@ async function removeManagedServerInstallPath(
       await removeDirectoryFn(installPath, { recursive: true, force: true })
       return
     } catch (error) {
-      if (
-        !isRetryableManagedServerRemoveError(error) ||
-        attempt >= MANAGED_SERVER_REMOVE_RETRY_COUNT - 1
-      ) {
+      if (!isRetryableManagedServerRemoveError(error) || attempt >= MANAGED_SERVER_REMOVE_RETRY_COUNT - 1) {
         throw error
       }
 
@@ -461,27 +401,19 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => globalThis.setTimeout(resolve, ms))
 }
 
-export async function restartManagedServer(
-  options: ManagedServerLifecycleOptions = {}
-): Promise<ManagedPm2CommandResult> {
+export async function restartManagedServer(options: ManagedServerLifecycleOptions = {}): Promise<ManagedPm2CommandResult> {
   return runManagedServerAction("restart", options)
 }
 
-export async function stopManagedServer(
-  options: ManagedServerLifecycleOptions = {}
-): Promise<ManagedPm2CommandResult> {
+export async function stopManagedServer(options: ManagedServerLifecycleOptions = {}): Promise<ManagedPm2CommandResult> {
   return runManagedServerAction("stop", options)
 }
 
-export async function getManagedServerStatus(
-  options: ManagedServerLifecycleOptions = {}
-): Promise<ManagedPm2CommandResult> {
+export async function getManagedServerStatus(options: ManagedServerLifecycleOptions = {}): Promise<ManagedPm2CommandResult> {
   return runManagedServerAction("status", options)
 }
 
-export async function resolveManagedServerStartupEnvironment(
-  options: ManagedServerLifecycleOptions = {}
-): Promise<ManagedPm2EnvironmentResult> {
+export async function resolveManagedServerStartupEnvironment(options: ManagedServerLifecycleOptions = {}): Promise<ManagedPm2EnvironmentResult> {
   const environmentOverrides = (await resolveManagedServerEnvironment(options)).environment
   return resolveManagedPm2Environment({
     manifestPath: options.manifestPath,
@@ -489,18 +421,13 @@ export async function resolveManagedServerStartupEnvironment(
     service: "server",
     nameIdentifierValue: options.instanceName?.trim(),
     ...(options.consumer ? { consumer: options.consumer } : {}),
-    ...(options.dependencyManagementMode
-      ? { dependencyManagementMode: options.dependencyManagementMode }
-      : {}),
+    ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
     ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {}),
-    environmentOverrides
+    environmentOverrides,
   })
 }
 
-async function runManagedServerAction(
-  action: ManagedPm2Action,
-  options: ManagedServerLifecycleOptions
-): Promise<ManagedPm2CommandResult> {
+async function runManagedServerAction(action: ManagedPm2Action, options: ManagedServerLifecycleOptions): Promise<ManagedPm2CommandResult> {
   if (action === "start") {
     await ensureManagedServerDependenciesStarted(options)
   }
@@ -513,33 +440,23 @@ async function runManagedServerAction(
     action,
     nameIdentifierValue: options.instanceName?.trim(),
     ...(options.consumer ? { consumer: options.consumer } : {}),
-    ...(options.dependencyManagementMode
-      ? { dependencyManagementMode: options.dependencyManagementMode }
-      : {}),
+    ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
     ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {}),
-    environmentOverrides
+    environmentOverrides,
   })
 }
 
-async function ensureManagedServerDependenciesStarted(
-  options: ManagedServerLifecycleOptions
-): Promise<void> {
+async function ensureManagedServerDependenciesStarted(options: ManagedServerLifecycleOptions): Promise<void> {
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const runtimeState = await queryRuntimeState({
     manifestPath: options.manifestPath,
     runtimeRoot: options.runtimeRoot,
     ...(options.consumer ? { consumer: options.consumer } : {}),
-    ...(options.dependencyManagementMode
-      ? { dependencyManagementMode: options.dependencyManagementMode }
-      : {})
+    ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
   })
   const managedPm2ServiceNames = new Set<string>(supportedPm2Services)
   const dependencyServices = MANAGED_SERVER_INTEGRATION_DEPENDENCIES.filter(
-    (service) =>
-      service !== "server" &&
-      managedPm2ServiceNames.has(service) &&
-      isManagedDependencyInstalled(runtimeState, service) &&
-      manifest.componentMap.has(service)
+    (service) => service !== "server" && managedPm2ServiceNames.has(service) && isManagedDependencyInstalled(runtimeState, service) && manifest.componentMap.has(service),
   )
 
   for (const service of dependencyServices) {
@@ -550,20 +467,16 @@ async function ensureManagedServerDependenciesStarted(
       action: "start",
       nameIdentifierValue: options.instanceName?.trim(),
       ...(options.consumer ? { consumer: options.consumer } : {}),
-      ...(options.dependencyManagementMode
-        ? { dependencyManagementMode: options.dependencyManagementMode }
-        : {}),
-      ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {})
+      ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
+      ...(options.externalNodePath ? { externalNodePath: options.externalNodePath } : {}),
     })
   }
 }
 
-export async function resolveManagedServerEnvironment(
-  options: ManagedServerLifecycleOptions
-): Promise<ManagedServerEnvironmentResult> {
+export async function resolveManagedServerEnvironment(options: ManagedServerLifecycleOptions): Promise<ManagedServerEnvironmentResult> {
   const serverConfig = await getManagedServerConfig({
     manifestPath: options.manifestPath,
-    runtimeRoot: options.runtimeRoot
+    runtimeRoot: options.runtimeRoot,
   })
   const sharedDataRoot = dirname(dirname(serverConfig.configPath))
   const systemDataRoot = join(sharedDataRoot, "data")
@@ -579,53 +492,33 @@ export async function resolveManagedServerEnvironment(
       ASPNETCORE_URLS: serverConfig.aspNetCoreUrls,
       Urls: serverConfig.aspNetCoreUrls,
       DATADIR: systemDataRoot,
-      ...integrationEnvironment
-    }
+      ...integrationEnvironment,
+    },
   }
 }
 
-async function resolveManagedServerIntegrationEnvironment(
-  options: ManagedServerLifecycleOptions
-): Promise<Record<string, string>> {
+async function resolveManagedServerIntegrationEnvironment(options: ManagedServerLifecycleOptions): Promise<Record<string, string>> {
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const paths = resolveRuntimePaths(manifest, { runtimeRoot: options.runtimeRoot })
   const runtimeState = await queryRuntimeState({
     manifestPath: options.manifestPath,
     runtimeRoot: options.runtimeRoot,
     ...(options.consumer ? { consumer: options.consumer } : {}),
-    ...(options.dependencyManagementMode
-      ? { dependencyManagementMode: options.dependencyManagementMode }
-      : {})
+    ...(options.dependencyManagementMode ? { dependencyManagementMode: options.dependencyManagementMode } : {}),
   })
 
   return {
-    ...(await resolveManagedVsCodeServerEnvironment(
-      isManagedDependencyInstalled(runtimeState, "code-server")
-        ? manifest.componentMap.get("code-server")
-        : undefined,
-      paths,
-      manifest
-    ))
+    ...(await resolveManagedVsCodeServerEnvironment(isManagedDependencyInstalled(runtimeState, "code-server") ? manifest.componentMap.get("code-server") : undefined, paths, manifest)),
   }
 }
 
-async function resolveManagedVsCodeServerEnvironment(
-  component: RuntimeComponentDefinition | undefined,
-  paths: ResolvedRuntimePaths,
-  manifest: LoadedRuntimeManifest
-): Promise<Record<string, string>> {
+async function resolveManagedVsCodeServerEnvironment(component: RuntimeComponentDefinition | undefined, paths: ResolvedRuntimePaths, manifest: LoadedRuntimeManifest): Promise<Record<string, string>> {
   if (!component) {
     return {}
   }
 
-  const config = await readYamlObject(
-    join(getComponentConfigDirectory(paths, component.name, component.runtimeDataDir), "config.yaml")
-  )
-  const address = parseConfiguredAddress(
-    readConfigString(config, "bind-addr"),
-    DEFAULT_CODE_SERVER_HOST,
-    DEFAULT_CODE_SERVER_PORT
-  )
+  const config = await readYamlObject(join(getComponentConfigDirectory(paths, component.name, component.runtimeDataDir), "config.yaml"))
+  const address = parseConfiguredAddress(readConfigString(config, "bind-addr"), DEFAULT_CODE_SERVER_HOST, DEFAULT_CODE_SERVER_PORT)
   const exposedPort = resolveManagedDependencyPublicPort(manifest, "code-server") ?? address.port
   const authMode = readConfigString(config, "auth") ?? DEFAULT_CODE_SERVER_AUTH_MODE
   const secret = readConfigString(config, "password")
@@ -639,25 +532,17 @@ async function resolveManagedVsCodeServerEnvironment(
     ...(secret
       ? {
           VsCodeServer__Secret: secret,
-          VsCodeServer__SecretSource: VSCODE_SERVER_SECRET_SOURCE_BOOTSTRAP
+          VsCodeServer__SecretSource: VSCODE_SERVER_SECRET_SOURCE_BOOTSTRAP,
         }
-      : {})
+      : {}),
   }
 }
 
-function isManagedDependencyInstalled(
-  runtimeState: RuntimeStateReport,
-  componentName: "code-server"
-): boolean {
-  return runtimeState.components.some(
-    (component) => component.name === componentName && component.status === "installed"
-  )
+function isManagedDependencyInstalled(runtimeState: RuntimeStateReport, componentName: "code-server"): boolean {
+  return runtimeState.components.some((component) => component.name === componentName && component.status === "installed")
 }
 
-function resolveManagedDependencyPublicPort(
-  manifest: LoadedRuntimeManifest,
-  service: "code-server"
-): number | undefined {
+function resolveManagedDependencyPublicPort(manifest: LoadedRuntimeManifest, _service: "code-server"): number | undefined {
   const publicConfig = manifest.proxy?.caddy?.public
   if (!publicConfig) {
     return undefined
@@ -676,11 +561,7 @@ async function readYamlObject(filePath: string): Promise<Record<string, unknown>
   }
 }
 
-function parseConfiguredAddress(
-  value: string | undefined,
-  defaultHost: string,
-  defaultPort: number
-): { host: string; port: number } {
+function parseConfiguredAddress(value: string | undefined, defaultHost: string, defaultPort: number): { host: string; port: number } {
   if (!value) {
     return { host: defaultHost, port: defaultPort }
   }
@@ -700,14 +581,7 @@ function parseConfiguredAddress(
   }
 }
 
-function buildHttpBaseUrl(host: string, port: number): string {
-  return new URL(`http://${host}:${port}`).toString()
-}
-
-function readConfigString(
-  config: Record<string, unknown> | undefined,
-  key: string
-): string | undefined {
+function readConfigString(config: Record<string, unknown> | undefined, key: string): string | undefined {
   const value = config?.[key]
   if (typeof value !== "string") {
     return undefined
@@ -721,25 +595,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-async function resolveServerArchive(
-  options: ManagedServerInstallOptions,
-  logger: (message: string) => void
-): Promise<ResolvedServerArchive> {
-  const useHttpIndex =
-    options.indexUrl !== undefined ||
-    options.indexChannel !== undefined ||
-    options.indexVersion !== undefined
-  const selectedModes = [
-    options.archivePath ? "archive" : null,
-    options.packageDirectory ? "package-directory" : null,
-    options.url ? "url" : null,
-    useHttpIndex ? "index-url" : null
-  ].filter(Boolean)
+async function resolveServerArchive(options: ManagedServerInstallOptions, logger: (message: string) => void): Promise<ResolvedServerArchive> {
+  const useHttpIndex = options.indexUrl !== undefined || options.indexChannel !== undefined || options.indexVersion !== undefined
+  const selectedModes = [options.archivePath ? "archive" : null, options.packageDirectory ? "package-directory" : null, options.url ? "url" : null, useHttpIndex ? "index-url" : null].filter(Boolean)
 
   if (selectedModes.length > 1) {
-    throw new ManagedServerError(
-      "Choose only one server package source: --archive, --package-dir, or --url."
-    )
+    throw new ManagedServerError("Choose only one server package source: --archive, --package-dir, or --url.")
   }
 
   if (options.archivePath) {
@@ -752,7 +613,7 @@ async function resolveServerArchive(
       version: null,
       assetName: basename(archivePath),
       archivePath,
-      cleanup: async () => undefined
+      cleanup: async () => undefined,
     }
   }
 
@@ -766,7 +627,7 @@ async function resolveServerArchive(
       version: selection.version,
       assetName: selection.assetName,
       archivePath: selection.archivePath,
-      cleanup: async () => undefined
+      cleanup: async () => undefined,
     }
   }
 
@@ -777,9 +638,9 @@ async function resolveServerArchive(
         locator: options.url,
         assetName: inferArchiveNameFromUrl(options.url),
         version: null,
-        url: options.url
+        url: options.url,
       },
-      options
+      options,
     )
   }
 
@@ -790,9 +651,7 @@ async function resolveServerArchive(
   try {
     return await resolveHttpIndexArchive(options)
   } catch (error) {
-    logger(
-      `Default HTTP index ${DEFAULT_SERVER_HTTP_INDEX_URL} unavailable. Falling back to GitHub release source.`
-    )
+    logger(`Default HTTP index ${DEFAULT_SERVER_HTTP_INDEX_URL} unavailable. Falling back to GitHub release source.`)
     if (error instanceof ManagedServerError) {
       logger(`HTTP index resolution detail: ${error.message}`)
     }
@@ -801,9 +660,7 @@ async function resolveServerArchive(
   return resolveGitHubReleaseArchive(options)
 }
 
-async function resolveHttpIndexArchive(
-  options: ManagedServerInstallOptions
-): Promise<ResolvedServerArchive> {
+async function resolveHttpIndexArchive(options: ManagedServerInstallOptions): Promise<ResolvedServerArchive> {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   if (typeof fetchImpl !== "function") {
     throw new ManagedServerError("Global fetch is unavailable for HTTP index download.")
@@ -814,14 +671,12 @@ async function resolveHttpIndexArchive(
   const response = await fetchImpl(indexUrl, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "@hagicode/hagiscript"
-    }
+      "User-Agent": "@hagicode/hagiscript",
+    },
   })
 
   if (!response.ok) {
-    throw new ManagedServerError(
-      `Failed to read HTTP index from ${indexUrl}: HTTP ${response.status}`
-    )
+    throw new ManagedServerError(`Failed to read HTTP index from ${indexUrl}: HTTP ${response.status}`)
   }
 
   const indexPayload = (await response.json()) as HttpIndexDocument
@@ -829,7 +684,7 @@ async function resolveHttpIndexArchive(
     indexUrl,
     channel: options.indexChannel,
     version: options.indexVersion,
-    assetName: options.assetName
+    assetName: options.assetName,
   })
 
   return downloadRemoteArchive(
@@ -838,23 +693,19 @@ async function resolveHttpIndexArchive(
       locator: selection.locator,
       assetName: selection.assetName,
       version: selection.version,
-      url: selection.downloadUrl
+      url: selection.downloadUrl,
     },
-    options
+    options,
   )
 }
 
 function normalizeOfficialServerHttpIndexUrl(indexUrl?: string): string {
   const normalized = indexUrl?.trim() || DEFAULT_SERVER_HTTP_INDEX_URL
 
-  return LEGACY_SERVER_HTTP_INDEX_URLS.has(normalized)
-    ? DEFAULT_SERVER_HTTP_INDEX_URL
-    : normalized
+  return LEGACY_SERVER_HTTP_INDEX_URLS.has(normalized) ? DEFAULT_SERVER_HTTP_INDEX_URL : normalized
 }
 
-async function resolveGitHubReleaseArchive(
-  options: ManagedServerInstallOptions
-): Promise<ResolvedServerArchive> {
+async function resolveGitHubReleaseArchive(options: ManagedServerInstallOptions): Promise<ResolvedServerArchive> {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   if (typeof fetchImpl !== "function") {
     throw new ManagedServerError("Global fetch is unavailable for GitHub release download.")
@@ -862,18 +713,13 @@ async function resolveGitHubReleaseArchive(
 
   const repository = options.githubRepository?.trim() || DEFAULT_GITHUB_REPOSITORY
   const tag = options.githubTag?.trim() || DEFAULT_GITHUB_TAG
-  const releaseEndpoint =
-    tag === "latest"
-      ? `https://api.github.com/repos/${repository}/releases/latest`
-      : `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`
+  const releaseEndpoint = tag === "latest" ? `https://api.github.com/repos/${repository}/releases/latest` : `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`
   const response = await fetchImpl(releaseEndpoint, {
-    headers: buildGitHubRequestHeaders(options.githubToken, "application/vnd.github+json")
+    headers: buildGitHubRequestHeaders(options.githubToken, "application/vnd.github+json"),
   })
 
   if (!response.ok) {
-    throw new ManagedServerError(
-      `Failed to read GitHub release metadata from ${repository}: HTTP ${response.status}`
-    )
+    throw new ManagedServerError(`Failed to read GitHub release metadata from ${repository}: HTTP ${response.status}`)
   }
 
   const release = (await response.json()) as {
@@ -886,18 +732,14 @@ async function resolveGitHubReleaseArchive(
   const desiredAssetName = options.assetName?.trim() || null
   const defaultSuffix = getDefaultManagedServerAssetSuffix()
   const asset = Array.isArray(release.assets)
-    ? release.assets.find((entry) =>
-        desiredAssetName
-          ? entry?.name === desiredAssetName
-          : typeof entry?.name === "string" && entry.name.endsWith(defaultSuffix)
-      )
+    ? release.assets.find((entry) => (desiredAssetName ? entry?.name === desiredAssetName : typeof entry?.name === "string" && entry.name.endsWith(defaultSuffix)))
     : undefined
 
   if (!asset?.name || !asset.browser_download_url) {
     throw new ManagedServerError(
       desiredAssetName
         ? `GitHub release ${tag} in ${repository} does not expose asset ${desiredAssetName}.`
-        : `GitHub release ${tag} in ${repository} does not expose an asset ending with ${defaultSuffix}.`
+        : `GitHub release ${tag} in ${repository} does not expose an asset ending with ${defaultSuffix}.`,
     )
   }
 
@@ -907,9 +749,9 @@ async function resolveGitHubReleaseArchive(
       locator: `${repository}@${release.tag_name ?? tag}`,
       assetName: asset.name,
       version: release.tag_name ?? null,
-      url: asset.browser_download_url
+      url: asset.browser_download_url,
     },
-    options
+    options,
   )
 }
 
@@ -921,7 +763,7 @@ async function downloadRemoteArchive(
     version: string | null
     url: string
   },
-  options: ManagedServerInstallOptions
+  options: ManagedServerInstallOptions,
 ): Promise<ResolvedServerArchive> {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   if (typeof fetchImpl !== "function") {
@@ -931,24 +773,17 @@ async function downloadRemoteArchive(
   const tempDirectory = await mkdtemp(join(tmpdir(), "hagiscript-server-download-"))
   const archivePath = join(tempDirectory, source.assetName)
   const cachePath = isDownloadCacheEnabled(options.downloadCache)
-    ? join(
-        resolveDownloadCacheDirectory(options.downloadCacheDir),
-        "server",
-        createHash("sha256").update(source.url).digest("hex"),
-        source.assetName
-      )
+    ? join(resolveDownloadCacheDirectory(options.downloadCacheDir), "server", createHash("sha256").update(source.url).digest("hex"), source.assetName)
     : undefined
 
   try {
     const restoredSize = cachePath ? await copyFileFromCache(cachePath, archivePath) : undefined
     if (restoredSize === undefined) {
       const response = await fetchImpl(source.url, {
-        headers: buildGitHubRequestHeaders(options.githubToken, "application/octet-stream")
+        headers: buildGitHubRequestHeaders(options.githubToken, "application/octet-stream"),
       })
       if (!response.ok) {
-        throw new ManagedServerError(
-          `Failed to download ${source.url}: HTTP ${response.status}`
-        )
+        throw new ManagedServerError(`Failed to download ${source.url}: HTTP ${response.status}`)
       }
 
       const buffer = Buffer.from(await response.arrayBuffer())
@@ -966,7 +801,7 @@ async function downloadRemoteArchive(
       archivePath,
       cleanup: async () => {
         await rm(tempDirectory, { recursive: true, force: true })
-      }
+      },
     }
   } catch (error) {
     await rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined)
@@ -981,7 +816,7 @@ function selectArchiveFromHttpIndex(
     channel?: string
     version?: string
     assetName?: string
-  }
+  },
 ): {
   locator: string
   version: string | null
@@ -1013,21 +848,19 @@ function selectArchiveFromHttpIndex(
     return true
   })
 
-  const orderedVersions = candidateVersions
-    .slice()
-    .sort((left, right) => compareVersionValues(left.version, right.version))
+  const orderedVersions = candidateVersions.slice().sort((left, right) => compareVersionValues(left.version, right.version))
 
   for (const versionEntry of orderedVersions) {
     const match = selectHttpIndexAsset(versionEntry.assets, {
       desiredAssetName,
-      defaultSuffix
+      defaultSuffix,
     })
     if (match) {
       return {
         locator: `${options.indexUrl}@${versionEntry.version ?? "unknown"}`,
         version: versionEntry.version,
         assetName: match.assetName,
-        downloadUrl: match.downloadUrl
+        downloadUrl: match.downloadUrl,
       }
     }
   }
@@ -1035,29 +868,23 @@ function selectArchiveFromHttpIndex(
   if (!desiredVersion && !desiredChannel && indexLevelAssets.length > 0) {
     const match = selectHttpIndexAsset(indexLevelAssets, {
       desiredAssetName,
-      defaultSuffix
+      defaultSuffix,
     })
     if (match) {
       return {
         locator: `${options.indexUrl}@index`,
         version: null,
         assetName: match.assetName,
-        downloadUrl: match.downloadUrl
+        downloadUrl: match.downloadUrl,
       }
     }
   }
 
-  const scope = [
-    desiredVersion ? `version=${desiredVersion}` : null,
-    desiredChannel ? `channel=${desiredChannel}` : null,
-    desiredAssetName ? `asset=${desiredAssetName}` : null
-  ]
+  const scope = [desiredVersion ? `version=${desiredVersion}` : null, desiredChannel ? `channel=${desiredChannel}` : null, desiredAssetName ? `asset=${desiredAssetName}` : null]
     .filter(Boolean)
     .join(", ")
 
-  throw new ManagedServerError(
-    `HTTP index ${options.indexUrl} does not expose a matching server archive${scope ? ` (${scope})` : ""}.`
-  )
+  throw new ManagedServerError(`HTTP index ${options.indexUrl} does not expose a matching server archive${scope ? ` (${scope})` : ""}.`)
 }
 
 function normalizeHttpIndexVersionEntry(value: unknown): NormalizedHttpIndexVersion | null {
@@ -1081,14 +908,12 @@ function normalizeHttpIndexVersionEntry(value: unknown): NormalizedHttpIndexVers
     }
   }
 
-  const assets = [...asArray(entry.assets), ...asArray(entry.files)]
-    .map((item) => normalizeHttpIndexAssetEntry(item))
-    .filter((item): item is NormalizedHttpIndexAsset => item !== null)
+  const assets = [...asArray(entry.assets), ...asArray(entry.files)].map((item) => normalizeHttpIndexAssetEntry(item)).filter((item): item is NormalizedHttpIndexAsset => item !== null)
 
   return {
     version,
     channels,
-    assets
+    assets,
   }
 }
 
@@ -1100,16 +925,12 @@ function normalizeHttpIndexAssetEntry(value: unknown): NormalizedHttpIndexAsset 
   const entry = value as HttpIndexAssetEntry
   const assetName = normalizeString(entry.name)
   const directUrl =
-    normalizeString(entry.url) ??
-    normalizeString(entry.directUrl) ??
-    normalizeString(entry.downloadUrl) ??
-    normalizeString(entry.browser_download_url) ??
-    normalizeString(entry.browserDownloadUrl)
+    normalizeString(entry.url) ?? normalizeString(entry.directUrl) ?? normalizeString(entry.downloadUrl) ?? normalizeString(entry.browser_download_url) ?? normalizeString(entry.browserDownloadUrl)
 
   if (assetName && directUrl) {
     return {
       assetName,
-      downloadUrl: directUrl
+      downloadUrl: directUrl,
     }
   }
 
@@ -1120,7 +941,7 @@ function normalizeHttpIndexAssetEntry(value: unknown): NormalizedHttpIndexAsset 
 
   return {
     assetName,
-    downloadUrl: sourceUrl
+    downloadUrl: sourceUrl,
   }
 }
 
@@ -1138,7 +959,7 @@ function resolveHttpIndexDownloadSourceUrl(value: unknown): string | null {
 
       return {
         url,
-        primary: source.primary === true
+        primary: source.primary === true,
       }
     })
     .filter((entry): entry is { url: string; primary: boolean } => !!entry)
@@ -1155,17 +976,13 @@ function selectHttpIndexAsset(
   options: {
     desiredAssetName: string | null
     defaultSuffix: string
-  }
+  },
 ): NormalizedHttpIndexAsset | null {
   if (options.desiredAssetName) {
     return assets.find((entry) => entry.assetName === options.desiredAssetName) ?? null
   }
 
-  return (
-    assets.find((entry) => entry.assetName.endsWith(options.defaultSuffix)) ??
-    assets[0] ??
-    null
-  )
+  return assets.find((entry) => entry.assetName.endsWith(options.defaultSuffix)) ?? assets[0] ?? null
 }
 
 function asArray(value: unknown): unknown[] {
@@ -1218,11 +1035,7 @@ async function stageServerArchive(options: {
   runner: CommandRunner
   serverComponent: RuntimeComponentDefinition
   force: boolean
-  extractArchive?: (
-    archivePath: string,
-    extractRoot: string,
-    runner: CommandRunner
-  ) => Promise<void>
+  extractArchive?: (archivePath: string, extractRoot: string, runner: CommandRunner) => Promise<void>
 }): Promise<{
   stagedPath: string
   stagedDllPath: string
@@ -1231,30 +1044,24 @@ async function stageServerArchive(options: {
   const targetVersionRoot = getServerVersionRoot(options.paths, options.version)
 
   try {
-    await (options.extractArchive ?? extractManagedServerArchive)(
-      options.archivePath,
-      extractRoot,
-      options.runner
-    )
+    await (options.extractArchive ?? extractManagedServerArchive)(options.archivePath, extractRoot, options.runner)
 
     const payloadRoot = await locateManagedServerPayloadRoot(extractRoot)
     const stagedDllPath = join(targetVersionRoot, "lib", "PCode.Web.dll")
     if ((await pathExists(targetVersionRoot)) && !options.force) {
-      throw new ManagedServerError(
-        `Managed server version ${options.version} is already installed at ${targetVersionRoot}. Use --force to replace it.`
-      )
+      throw new ManagedServerError(`Managed server version ${options.version} is already installed at ${targetVersionRoot}. Use --force to replace it.`)
     }
     await mkdir(targetVersionRoot, { recursive: true })
     await rm(targetVersionRoot, { recursive: true, force: true })
     await cp(payloadRoot, targetVersionRoot, {
       recursive: true,
-      force: true
+      force: true,
     })
     await assertValidManagedServerPayload(targetVersionRoot)
 
     return {
       stagedPath: targetVersionRoot,
-      stagedDllPath
+      stagedDllPath,
     }
   } finally {
     await rm(extractRoot, { recursive: true, force: true }).catch(() => undefined)
@@ -1263,16 +1070,14 @@ async function stageServerArchive(options: {
 
 async function selectServerArchiveFromDirectory(
   directory: string,
-  assetName?: string
+  assetName?: string,
 ): Promise<{
   archivePath: string
   assetName: string
   version: string | null
 }> {
   const entries = await readdir(directory, { withFileTypes: true })
-  const zipFiles = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".zip"))
-    .map((entry) => entry.name)
+  const zipFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith(".zip")).map((entry) => entry.name)
 
   if (zipFiles.length === 0) {
     throw new ManagedServerError(`No .zip archives found in ${directory}.`)
@@ -1288,7 +1093,7 @@ async function selectServerArchiveFromDirectory(
     return {
       archivePath: join(directory, matched),
       assetName: matched,
-      version: extractVersionFromServerAssetName(matched)
+      version: extractVersionFromServerAssetName(matched),
     }
   }
 
@@ -1298,34 +1103,24 @@ async function selectServerArchiveFromDirectory(
     .map((entry) => ({
       assetName: entry,
       archivePath: join(directory, entry),
-      version: extractVersionFromServerAssetName(entry)
+      version: extractVersionFromServerAssetName(entry),
     }))
     .filter((entry) => entry.version && semver.valid(entry.version))
-    .sort((left, right) =>
-      semver.rcompare(String(left.version), String(right.version))
-    )
+    .sort((left, right) => semver.rcompare(String(left.version), String(right.version)))
 
   if (candidates.length === 0) {
-    throw new ManagedServerError(
-      `No server archive ending with ${suffix} was found in ${directory}.`
-    )
+    throw new ManagedServerError(`No server archive ending with ${suffix} was found in ${directory}.`)
   }
 
   return candidates[0]
 }
 
-async function extractManagedServerArchive(
-  archivePath: string,
-  extractRoot: string
-): Promise<void> {
+async function extractManagedServerArchive(archivePath: string, extractRoot: string): Promise<void> {
   try {
     await extractZipArchive(archivePath, extractRoot)
   } catch (error) {
     const archiveError = error instanceof Error ? error : new Error(String(error))
-    throw new ManagedServerError(
-      `Failed to extract managed server archive ${archivePath}: ${archiveError.message}`,
-      { cause: archiveError }
-    )
+    throw new ManagedServerError(`Failed to extract managed server archive ${archivePath}: ${archiveError.message}`, { cause: archiveError })
   }
 }
 
@@ -1351,27 +1146,16 @@ async function locateManagedServerPayloadRoot(extractRoot: string): Promise<stri
     }
   }
 
-  throw new ManagedServerError(
-    `Extracted server archive does not contain lib/PCode.Web.dll under ${extractRoot}.`
-  )
+  throw new ManagedServerError(`Extracted server archive does not contain lib/PCode.Web.dll under ${extractRoot}.`)
 }
 
 async function assertValidManagedServerPayload(payloadRoot: string): Promise<void> {
-  for (const relativePath of [
-    "lib/PCode.Web.dll",
-    "lib/PCode.Web.deps.json",
-    "lib/PCode.Web.runtimeconfig.json"
-  ]) {
-    await assertFileExists(
-      join(payloadRoot, relativePath),
-      `Managed server payload is missing required file ${relativePath}.`
-    )
+  for (const relativePath of ["lib/PCode.Web.dll", "lib/PCode.Web.deps.json", "lib/PCode.Web.runtimeconfig.json"]) {
+    await assertFileExists(join(payloadRoot, relativePath), `Managed server payload is missing required file ${relativePath}.`)
   }
 }
 
-function assertServerComponent(
-  component: RuntimeComponentDefinition | undefined
-): RuntimeComponentDefinition {
+function assertServerComponent(component: RuntimeComponentDefinition | undefined): RuntimeComponentDefinition {
   if (!component) {
     throw new ManagedServerError("Runtime manifest does not define a server component.")
   }
@@ -1421,7 +1205,7 @@ function resolveManagedServerVersion(archive: ResolvedServerArchive): string {
 
   if (!normalizedVersion) {
     throw new ManagedServerError(
-      `Unable to determine a concrete server version from ${archive.assetName}. Use a versioned archive name such as hagicode-1.2.3-${getDefaultManagedServerAssetSuffix()}.`
+      `Unable to determine a concrete server version from ${archive.assetName}. Use a versioned archive name such as hagicode-1.2.3-${getDefaultManagedServerAssetSuffix()}.`,
     )
   }
 
@@ -1471,16 +1255,12 @@ function getManagedServerArchitecture(arch = process.arch): "x64" | "arm64" {
   }
 }
 
-function buildGitHubRequestHeaders(
-  githubToken?: string,
-  accept = "application/json"
-): Record<string, string> {
-  const token =
-    githubToken?.trim() || process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim()
+function buildGitHubRequestHeaders(githubToken?: string, accept = "application/json"): Record<string, string> {
+  const token = githubToken?.trim() || process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim()
 
   return {
     Accept: accept,
     "User-Agent": "@hagicode/hagiscript",
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 }

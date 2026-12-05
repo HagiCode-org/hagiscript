@@ -1,9 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import {
-  getServerSharedDataRoot,
-  resolveRuntimePaths
-} from "./runtime-paths.js"
+import { getServerSharedDataRoot, resolveRuntimePaths } from "./runtime-paths.js"
 import { loadRuntimeManifest } from "./runtime-manifest.js"
 
 const SERVER_CONFIG_FILE_NAME = "server-config.json"
@@ -42,16 +39,14 @@ export class ManagedServerConfigError extends Error {
   }
 }
 
-export async function getManagedServerConfig(
-  options: ManagedServerConfigOptions = {}
-): Promise<ManagedServerConfigResult> {
+export async function getManagedServerConfig(options: ManagedServerConfigOptions = {}): Promise<ManagedServerConfigResult> {
   const context = await resolveServerConfigContext(options)
   const persisted = await readPersistedConfig(context.configPath)
   if (!persisted) {
     return {
       ...context.defaults,
       configPath: context.configPath,
-      source: "manifest-default"
+      source: "manifest-default",
     }
   }
 
@@ -62,25 +57,18 @@ export async function getManagedServerConfig(
   return {
     host: host ?? context.defaults.host,
     port: port ?? context.defaults.port,
-    aspNetCoreUrls:
-      explicitUrl ??
-      buildAspNetCoreUrls(host ?? context.defaults.host, port ?? context.defaults.port),
+    aspNetCoreUrls: explicitUrl ?? buildAspNetCoreUrls(host ?? context.defaults.host, port ?? context.defaults.port),
     configPath: context.configPath,
-    source: "config-file"
+    source: "config-file",
   }
 }
 
-export async function setManagedServerConfig(
-  update: ManagedServerConfigUpdate,
-  options: ManagedServerConfigOptions = {}
-): Promise<ManagedServerConfigResult> {
+export async function setManagedServerConfig(update: ManagedServerConfigUpdate, options: ManagedServerConfigOptions = {}): Promise<ManagedServerConfigResult> {
   const normalizedHost = update.host === undefined ? undefined : validateHost(update.host)
   const normalizedPort = update.port === undefined ? undefined : validatePort(update.port)
 
   if (normalizedHost === undefined && normalizedPort === undefined) {
-    throw new ManagedServerConfigError(
-      "Provide at least one update value: --host and/or --port."
-    )
+    throw new ManagedServerConfigError("Provide at least one update value: --host and/or --port.")
   }
 
   const current = await getManagedServerConfig(options)
@@ -91,7 +79,7 @@ export async function setManagedServerConfig(
     port: nextPort,
     aspNetCoreUrls: buildAspNetCoreUrls(nextHost, nextPort),
     configPath: current.configPath,
-    source: "config-file"
+    source: "config-file",
   }
 
   await mkdir(dirname(next.configPath), { recursive: true })
@@ -102,12 +90,12 @@ export async function setManagedServerConfig(
         host: next.host,
         port: next.port,
         aspNetCoreUrls: next.aspNetCoreUrls,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       },
       null,
-      2
+      2,
     ) + "\n",
-    "utf8"
+    "utf8",
   )
 
   return next
@@ -126,9 +114,7 @@ async function resolveServerConfigContext(options: ManagedServerConfigOptions): 
   const manifest = await loadRuntimeManifest({ manifestPath: options.manifestPath })
   const serverComponent = manifest.componentMap.get("server")
   if (!serverComponent) {
-    throw new ManagedServerConfigError(
-      "Runtime manifest does not define a server component."
-    )
+    throw new ManagedServerConfigError("Runtime manifest does not define a server component.")
   }
 
   const paths = resolveRuntimePaths(manifest, { runtimeRoot: options.runtimeRoot })
@@ -144,21 +130,17 @@ async function resolveServerConfigContext(options: ManagedServerConfigOptions): 
     defaults: {
       host,
       port,
-      aspNetCoreUrls: buildAspNetCoreUrls(host, port)
-    }
+      aspNetCoreUrls: buildAspNetCoreUrls(host, port),
+    },
   }
 }
 
-async function readPersistedConfig(
-  configPath: string
-): Promise<PersistedManagedServerConfig | undefined> {
+async function readPersistedConfig(configPath: string): Promise<PersistedManagedServerConfig | undefined> {
   try {
     const content = await readFile(configPath, "utf8")
     const parsed = JSON.parse(content) as PersistedManagedServerConfig
     if (!parsed || typeof parsed !== "object") {
-      throw new ManagedServerConfigError(
-        `Managed server config must be a JSON object: ${configPath}`
-      )
+      throw new ManagedServerConfigError(`Managed server config must be a JSON object: ${configPath}`)
     }
     return parsed
   } catch (error) {
@@ -170,10 +152,7 @@ async function readPersistedConfig(
       throw error
     }
 
-    throw new ManagedServerConfigError(
-      `Failed to read managed server config: ${configPath}`,
-      error instanceof Error ? { cause: error } : undefined
-    )
+    throw new ManagedServerConfigError(`Failed to read managed server config: ${configPath}`, error instanceof Error ? { cause: error } : undefined)
   }
 }
 

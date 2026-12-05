@@ -33,19 +33,10 @@ export interface ResolveRuntimePathsOptions {
   serverDataRoot?: string
 }
 
-export function resolveRuntimePaths(
-  manifest: LoadedRuntimeManifest,
-  options: ResolveRuntimePathsOptions = {}
-): ResolvedRuntimePaths {
-  const root = normalizeManagedRoot(
-    options.runtimeRoot ?? manifest.paths.runtimeRoot ?? defaultRuntimeRoot
-  )
-  const runtimeHome = options.runtimeHome
-    ? resolveManagedPath(options.runtimeHome, root)
-    : resolveManagedPath(manifest.paths.runtimeHome, root)
-  const runtimeDataRoot = options.runtimeDataRoot
-    ? resolveManagedPath(options.runtimeDataRoot, root)
-    : resolveManagedPath(manifest.paths.runtimeDataRoot ?? defaultRuntimeDataRoot, root)
+export function resolveRuntimePaths(manifest: LoadedRuntimeManifest, options: ResolveRuntimePathsOptions = {}): ResolvedRuntimePaths {
+  const root = normalizeManagedRoot(options.runtimeRoot ?? manifest.paths.runtimeRoot ?? defaultRuntimeRoot)
+  const runtimeHome = options.runtimeHome ? resolveManagedPath(options.runtimeHome, root) : resolveManagedPath(manifest.paths.runtimeHome, root)
+  const runtimeDataRoot = options.runtimeDataRoot ? resolveManagedPath(options.runtimeDataRoot, root) : resolveManagedPath(manifest.paths.runtimeDataRoot ?? defaultRuntimeDataRoot, root)
   const serverProgramRoot = options.serverProgramRoot
     ? resolveManagedPath(options.serverProgramRoot, root)
     : manifest.paths.serverProgramRoot
@@ -72,11 +63,9 @@ export function resolveRuntimePaths(
     componentDataRoot: resolveManagedPath(manifest.paths.componentDataRoot, runtimeDataRoot),
     defaultPm2Home: manifest.paths.defaultPm2Home,
     npmPrefix: resolveManagedPath(manifest.paths.npmPrefix, runtimeDataRoot),
-    nodeRuntime: manifest.paths.nodeRuntime
-      ? resolveManagedPath(manifest.paths.nodeRuntime, runtimeHome)
-      : "",
+    nodeRuntime: manifest.paths.nodeRuntime ? resolveManagedPath(manifest.paths.nodeRuntime, runtimeHome) : "",
     dotnetRuntime: resolveManagedPath(manifest.paths.dotnetRuntime, runtimeHome),
-    vendoredRoot: resolveManagedPath(manifest.paths.vendoredRoot ?? "components/bundled", runtimeHome)
+    vendoredRoot: resolveManagedPath(manifest.paths.vendoredRoot ?? "components/bundled", runtimeHome),
   }
 }
 
@@ -99,10 +88,7 @@ export function resolveReleasedServicePath(pathValue: string, componentRoot: str
   return resolveManagedPath(pathValue, componentRoot)
 }
 
-export function getComponentManagedRoot(
-  paths: ResolvedRuntimePaths,
-  componentName: string
-): string {
+export function getComponentManagedRoot(paths: ResolvedRuntimePaths, componentName: string): string {
   switch (componentName) {
     case "node":
       return paths.nodeRuntime
@@ -132,16 +118,8 @@ export function sanitizeRuntimeComponentVersionSegment(version: string): string 
   return sanitized
 }
 
-export function getVersionedRuntimeComponentRoot(
-  paths: ResolvedRuntimePaths,
-  componentDirectoryName: string,
-  version: string
-): string {
-  return join(
-    getRuntimeComponentsRoot(paths),
-    componentDirectoryName,
-    sanitizeRuntimeComponentVersionSegment(version)
-  )
+export function getVersionedRuntimeComponentRoot(paths: ResolvedRuntimePaths, componentDirectoryName: string, version: string): string {
+  return join(getRuntimeComponentsRoot(paths), componentDirectoryName, sanitizeRuntimeComponentVersionSegment(version))
 }
 
 export function getServerProgramRoot(paths: ResolvedRuntimePaths): string {
@@ -152,10 +130,7 @@ export function getServerVersionsRoot(paths: ResolvedRuntimePaths): string {
   return join(getServerProgramRoot(paths), "versions")
 }
 
-export function getServerVersionRoot(
-  paths: ResolvedRuntimePaths,
-  version: string
-): string {
+export function getServerVersionRoot(paths: ResolvedRuntimePaths, version: string): string {
   return join(getServerVersionsRoot(paths), version)
 }
 
@@ -163,27 +138,15 @@ export function getServerSharedDataRoot(paths: ResolvedRuntimePaths): string {
   return paths.serverDataRoot
 }
 
-export function getComponentConfigDirectory(
-  paths: ResolvedRuntimePaths,
-  componentName: string,
-  runtimeDataDir?: string
-): string {
+export function getComponentConfigDirectory(paths: ResolvedRuntimePaths, componentName: string, runtimeDataDir?: string): string {
   return join(getComponentRuntimeDataHome(paths, componentName, runtimeDataDir), "config")
 }
 
-export function getComponentLogsDirectory(
-  paths: ResolvedRuntimePaths,
-  componentName: string,
-  runtimeDataDir?: string
-): string {
+export function getComponentLogsDirectory(paths: ResolvedRuntimePaths, componentName: string, runtimeDataDir?: string): string {
   return join(getComponentRuntimeDataHome(paths, componentName, runtimeDataDir), "logs")
 }
 
-export function getComponentRuntimeDataHome(
-  paths: ResolvedRuntimePaths,
-  componentName: string,
-  runtimeDataDir?: string
-): string {
+export function getComponentRuntimeDataHome(paths: ResolvedRuntimePaths, componentName: string, runtimeDataDir?: string): string {
   if (componentName === "server") {
     return paths.serverDataRoot
   }
@@ -191,27 +154,15 @@ export function getComponentRuntimeDataHome(
   return resolveManagedPath(runtimeDataDir ?? componentName, paths.componentDataRoot)
 }
 
-export function getComponentPm2Home(
-  paths: ResolvedRuntimePaths,
-  componentName: string,
-  runtimeDataDir?: string,
-  pm2Home?: string,
-  defaultHomeName?: string
-): string {
+export function getComponentPm2Home(paths: ResolvedRuntimePaths, componentName: string, runtimeDataDir?: string, pm2Home?: string, defaultHomeName?: string): string {
   if (pm2Home) {
-    return resolveManagedPath(
-      pm2Home,
-      getComponentRuntimeDataHome(paths, componentName, runtimeDataDir)
-    )
+    return resolveManagedPath(pm2Home, getComponentRuntimeDataHome(paths, componentName, runtimeDataDir))
   }
 
   return resolveManagedPath(`~/.hagiscript/pm2/${defaultHomeName ?? componentName}`, paths.root)
 }
 
-export function isPathInsideRuntimeRoot(
-  runtimeRoot: string,
-  targetPath: string
-): boolean {
+export function isPathInsideRuntimeRoot(runtimeRoot: string, targetPath: string): boolean {
   const relativePath = relative(resolve(runtimeRoot), resolve(targetPath))
   return relativePath === "" || (!relativePath.startsWith("..") && !relativePath.startsWith("../"))
 }
