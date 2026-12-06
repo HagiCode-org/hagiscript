@@ -38,13 +38,13 @@ pnpm run playground:runtime:install   # also playground:runtime:{state,update,re
 - `bin/runtime`: `hagicode-runtime` bin entry (see `bin` in `package.json`)
 - `playground/`: output location for generated playground manifests and runtime roots (`pnpm run playground:*`)
 - `scripts/`: packaging, release-version, publish-prereq, playground and installed-runtime integration scripts
-- `.github/workflows/`: `ci.yml`, `npm-publish.yml`, `release-draft-action.yml` (drafts a release via `hagi-release-drafter`, never publishes)
+- `.github/workflows/`: `ci.yml`, `npm-publish.yml`, `release-draft-action.yml` (drafts a release via `hagi-release-drafter`, never publishes), `release-publish-scheduled.yml` (daily at 00:00 America/Los_Angeles publishes the newest draft release and dispatches `npm-publish.yml` for its tag)
 - `docs/`: CI runtime validation and Desktop-to-Hagiscript environment contract
 - `dist/`: published build output
 
 ## Agent Guidelines
 
-- Runtime: Node.js 24+ (`engines`, CI uses Node 24). CI (`.github/workflows/ci.yml`) runs `pnpm run check:registry`, `pnpm test`, build, `pack:check`, and `integration:installed-runtime` on Linux, Windows, and macOS; keep changes cross-platform (use `.cmd` shims and argument arrays, not shell parsing).
+- Runtime: Node.js 24+ (`engines`, CI uses Node 24). CI (`.github/workflows/ci.yml`) runs `pnpm run check:registry`, `pnpm test`, build, `pack:check`, and `integration:installed-runtime` on Linux and Windows (the macOS matrix entry is commented out in `ci.yml` for now); keep changes cross-platform (use `.cmd` shims and argument arrays, not shell parsing).
 - `npm-publish.yml` publishes dev-tagged CLI and SDK builds from pushes to `main` and `latest` builds when a non-prerelease GitHub release is published (the tag must match the package version, `pnpm run publish:verify-release`); verify package contents with `pnpm run pack:check` / `pack:check:sdk` when changing `files`, `bin`, or `runtime/`.
 - Treat this as a published npm package; avoid breaking changes without version bumps.
 - The manifest-driven workflow is the core contract; preserve backward compatibility.
