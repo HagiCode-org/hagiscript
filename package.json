@@ -36,7 +36,7 @@
     "dev": "vpx src/cli.ts",
     "format": "vp fmt .",
     "format:check": "vp fmt --check .",
-    "lint": "eslint .",
+    "lint": "vp lint .",
     "integration:installed-runtime": "node scripts/integration-installed-runtime.mjs",
     "playground:manifest:generate": "node scripts/generate-playground-manifest.mjs",
     "playground:runtime:install": "pnpm run playground:manifest:generate && pnpm run dev runtime install --from-manifest ./playground/generated/manifest.yaml --runtime-root ./playground/runtime-root",
@@ -100,12 +100,9 @@
     "yaml": "^2.8.4"
   },
   "devDependencies": {
-    "@eslint/js": "^9.38.0",
     "@types/node": "^24.5.2",
     "@types/semver": "^7.7.1",
-    "eslint": "^9.38.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.46.2",
     "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@12.16.1"

@@ -150,7 +150,6 @@ export default defineConfig({
       "tests/runtime/fixtures/**",
       "dist/**",
       "sdk/dist/**",
-      "eslint.config.js",
     ],
   },
 })
