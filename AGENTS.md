@@ -51,6 +51,7 @@ pnpm run playground:runtime:install   # also playground:runtime:{state,update,re
 - Keep the runtime layout and toolchain management consistent with the container bootstrap flow.
 - If changing the manifest format or sync logic, ensure compatibility with `hagicode-local-deployment`.
 - Generic manifests may omit `paths.nodeRuntime` under their existing policy. Desktop PM2 manifests on Windows, Linux, and macOS require the packaged PM2-only Node runtime, while released-service server processes continue to use managed .NET.
+- Git: workflow form `local-hub-source` (see `hagi:repo-workflow`). Commit on `main` and `git push origin main` to the NAS hub. `.gitea/workflows/sync-main.yml` relays `main` to GitHub (fast-forward only, on push and every 30 minutes). Never push to the GitHub remote directly, and never force-push.
 
 ## References
 
