@@ -4,6 +4,7 @@ import fs from "node:fs"
 import path from "node:path"
 import process from "node:process"
 import { runProcess } from "./process-runner.mjs"
+import { parseNpmPackSummary } from "./npm-pack-summary.mjs"
 
 const repoRoot = path.resolve(process.argv[2] ?? ".")
 const sdkRoot = path.join(repoRoot, "sdk")
@@ -18,7 +19,7 @@ const { stdout: output } = await runProcess(npmCommand, ["pack", "--dry-run", "-
   cwd: sdkRoot,
   stdout: "pipe",
 })
-const [packSummary] = JSON.parse(output)
+const packSummary = parseNpmPackSummary(output)
 const packedFiles = new Set((packSummary?.files ?? []).map((file) => file.path))
 const requiredFiles = ["dist/src/index.js", "dist/src/index.d.ts", "README.md"]
 const forbiddenPatterns = [/^bin\//, /^commands\//, /^dist\/cli\./, /^dist\/commands\//, /^dist\/src\/cli\./, /^dist\/src\/commands\//, /(^|\/)cli\.js$/, /(^|\/)commands\//]

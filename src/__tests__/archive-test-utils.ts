@@ -1,8 +1,14 @@
+import { deflateRawSync } from "node:zlib"
+
 const CRC32_POLYNOMIAL = 0xedb88320
+const METHOD_STORED = 0
+const METHOD_DEFLATED = 8
 
 export interface ZipArchiveFixtureEntry {
   name: string
   contents: Buffer | string
+  /** Store the entry deflated (method 8) instead of stored (method 0). */
+  compress?: boolean
 }
 
 export function createZipArchive(entries: ZipArchiveFixtureEntry[]): Buffer {
@@ -14,16 +20,18 @@ export function createZipArchive(entries: ZipArchiveFixtureEntry[]): Buffer {
     const fileName = Buffer.from(entry.name, "utf8")
     const fileContents = typeof entry.contents === "string" ? Buffer.from(entry.contents, "utf8") : entry.contents
     const checksum = crc32(fileContents)
+    const method = entry.compress ? METHOD_DEFLATED : METHOD_STORED
+    const storedContents = entry.compress ? deflateRawSync(fileContents) : fileContents
 
     const localHeader = Buffer.alloc(30)
     localHeader.writeUInt32LE(0x04034b50, 0)
     localHeader.writeUInt16LE(20, 4)
     localHeader.writeUInt16LE(0, 6)
-    localHeader.writeUInt16LE(0, 8)
+    localHeader.writeUInt16LE(method, 8)
     localHeader.writeUInt16LE(0, 10)
     localHeader.writeUInt16LE(0, 12)
     localHeader.writeUInt32LE(checksum, 14)
-    localHeader.writeUInt32LE(fileContents.length, 18)
+    localHeader.writeUInt32LE(storedContents.length, 18)
     localHeader.writeUInt32LE(fileContents.length, 22)
     localHeader.writeUInt16LE(fileName.length, 26)
     localHeader.writeUInt16LE(0, 28)
@@ -33,11 +41,11 @@ export function createZipArchive(entries: ZipArchiveFixtureEntry[]): Buffer {
     centralHeader.writeUInt16LE(20, 4)
     centralHeader.writeUInt16LE(20, 6)
     centralHeader.writeUInt16LE(0, 8)
-    centralHeader.writeUInt16LE(0, 10)
+    centralHeader.writeUInt16LE(method, 10)
     centralHeader.writeUInt16LE(0, 12)
     centralHeader.writeUInt16LE(0, 14)
     centralHeader.writeUInt32LE(checksum, 16)
-    centralHeader.writeUInt32LE(fileContents.length, 20)
+    centralHeader.writeUInt32LE(storedContents.length, 20)
     centralHeader.writeUInt32LE(fileContents.length, 24)
     centralHeader.writeUInt16LE(fileName.length, 28)
     centralHeader.writeUInt16LE(0, 30)
@@ -47,9 +55,9 @@ export function createZipArchive(entries: ZipArchiveFixtureEntry[]): Buffer {
     centralHeader.writeUInt32LE(0, 38)
     centralHeader.writeUInt32LE(offset, 42)
 
-    localRecords.push(localHeader, fileName, fileContents)
+    localRecords.push(localHeader, fileName, storedContents)
     centralRecords.push(centralHeader, fileName)
-    offset += localHeader.length + fileName.length + fileContents.length
+    offset += localHeader.length + fileName.length + storedContents.length
   }
 
   const centralDirectory = Buffer.concat(centralRecords)

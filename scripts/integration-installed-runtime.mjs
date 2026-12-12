@@ -15,6 +15,7 @@ import {
   runtimeNpmCommand,
 } from "./integration-platform-helpers.mjs"
 import { runProcess } from "./process-runner.mjs"
+import { parseNpmPackSummary } from "./npm-pack-summary.mjs"
 
 const repoRoot = path.resolve(process.argv[2] ?? ".")
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "hagiscript-it-"))
@@ -46,7 +47,7 @@ try {
   const tarballPath = await tracker.run("package packing", async () => {
     log("Packing current build artifact")
     const { stdout: packOutput } = await runProcess(npmCommand, ["pack", "--json", "--pack-destination", tempRoot], { cwd: repoRoot, stdout: "pipe" })
-    const [packSummary] = JSON.parse(packOutput)
+    const packSummary = parseNpmPackSummary(packOutput)
     return path.join(tempRoot, packSummary.filename)
   })
 
