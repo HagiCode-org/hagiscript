@@ -20,6 +20,7 @@ pnpm run build
 pnpm test
 pnpm run lint
 pnpm run format:check
+pnpm run check:registry
 pnpm run pack:check
 pnpm run integration:installed-runtime
 pnpm run build:sdk
@@ -41,6 +42,7 @@ pnpm run playground:runtime:install   # also playground:runtime:{state,update,re
 - `.github/workflows/`: `ci.yml`, `npm-publish.yml`, `release-draft-action.yml` (drafts a release via `hagi-release-drafter`, never publishes), `release-publish-scheduled.yml` (daily at 00:00 America/Los_Angeles publishes the newest draft release and dispatches `npm-publish.yml` for its tag)
 - `docs/`: CI runtime validation and Desktop-to-Hagiscript environment contract
 - `dist/`: published build output
+- `reproduce.ts`: standalone root-level reproduction script for the code-server installer; it is not in `package.json` scripts, CI, the `tsconfig.json` include, or the vitest include, so `pnpm test` does not run it
 
 ## Agent Guidelines
 
@@ -55,7 +57,7 @@ pnpm run playground:runtime:install   # also playground:runtime:{state,update,re
 
 ## References
 
-- `README.md`
+- `README.md` (content rules: `.hagicode/hagitask/readme-updator/index.md`; repository maintenance details stay out of the README)
 - `docs/ci-runtime-validation.md`
 - `docs/desktop-hagiscript-env-contract.md`
 
@@ -63,5 +65,6 @@ pnpm run playground:runtime:install   # also playground:runtime:{state,update,re
 
 - The repository uses pnpm, pinned in `package.json` `packageManager`. Run `corepack enable` once, then `pnpm install`. `pnpm-lock.yaml` is the only lockfile; do not commit `package-lock.json`.
 - Settings live in `pnpm-workspace.yaml`. `allowBuilds` lists the dependencies whose install scripts may run (reviewed individually, `false` means reviewed and denied); review any new dependency that has an install script and add it there.
+- `overrides` in `pnpm-workspace.yaml` pin patched transitive versions (currently `cross-spawn` and `vite`, for security advisories); keep them when upgrading dependencies.
 - A local registry mirror belongs in `~/.npmrc` only. Never commit a `registry=` line or a mirror URL; `pnpm run check:registry` (also run in CI) fails on any non-`registry.npmjs.org` `tarball` in the lockfile and on mirror hosts in tracked files.
 - Undeclared imports fail under pnpm's strict layout: declare the package instead of hoisting it.
