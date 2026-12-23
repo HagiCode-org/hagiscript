@@ -79,7 +79,7 @@ export function validateToolSyncCatalog(catalog: readonly ToolSyncCatalogEntry[]
     }
   }
 
-  for (const requiredId of ["openspec-skills", "code-server"]) {
+  for (const requiredId of ["code-server"]) {
     if (!seenMandatory.has(requiredId)) {
       errors.push(`missing mandatory tool: ${requiredId}`)
     }

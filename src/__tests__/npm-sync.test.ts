@@ -129,7 +129,7 @@ npmSync:
 
     expect(manifest.syncMode).toBe("tools")
     expect(manifest.registryMirror).toBe("https://registry.example.com/")
-    expect(Object.keys(manifest.packages)).toEqual(["@anthropic-ai/claude-code", "@fission-ai/openspec", "@openai/codex", "@scope/agent-cli", "code-server", "skills"])
+    expect(Object.keys(manifest.packages)).toEqual(["@anthropic-ai/claude-code", "@fission-ai/openspec", "@openai/codex", "@scope/agent-cli", "code-server"])
     expect(manifest.packages["code-server"]).toMatchObject({
       version: "4.117.0",
       target: "4.117.0",
@@ -159,7 +159,7 @@ npmSync:
       tools: { optionalAgentCliSyncEnabled: true },
     })
 
-    expect(Object.keys(manifest.packages)).toEqual(["code-server", "skills"])
+    expect(Object.keys(manifest.packages)).toEqual(["code-server"])
   })
 
   it("rejects manifests without packages", () => {
@@ -262,9 +262,9 @@ describe("npm-sync planning", () => {
 
     const plan = createNpmSyncPlan(toolManifest, {})
 
-    expect(plan.find((action) => action.packageName === "skills")).toMatchObject({
+    expect(plan.find((action) => action.packageName === "code-server")).toMatchObject({
       action: "install",
-      toolId: "openspec-skills",
+      toolId: "code-server",
       toolGroup: "mandatory",
       toolRequirement: "mandatory",
     })
@@ -286,16 +286,15 @@ describe("npm-sync planning", () => {
     const plan = createNpmSyncPlan(
       toolManifest,
       {
-        skills: "1.5.1",
         "code-server": "4.117.0",
         "@openai/codex": "0.125.0",
       },
       { force: true },
     )
 
-    expect(plan.find((action) => action.packageName === "skills")).toMatchObject({
+    expect(plan.find((action) => action.packageName === "code-server")).toMatchObject({
       action: "sync",
-      toolId: "openspec-skills",
+      toolId: "code-server",
       toolRequirement: "mandatory",
     })
     expect(plan.find((action) => action.packageName === "@openai/codex")).toMatchObject({

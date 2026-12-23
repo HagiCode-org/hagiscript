@@ -2,15 +2,6 @@
   "schemaVersion": 1,
   "tools": [
     {
-      "id": "openspec-skills",
-      "displayName": "OpenSpec skills",
-      "packageName": "skills",
-      "version": "1.5.1",
-      "target": "1.5.1",
-      "group": "mandatory",
-      "requirement": "mandatory"
-    },
-    {
       "id": "code-server",
       "displayName": "code-server",
       "packageName": "code-server",

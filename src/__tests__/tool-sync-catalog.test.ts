@@ -5,15 +5,14 @@ describe("tool sync catalog", () => {
   it("exposes mandatory and optional groups with stable tool IDs", () => {
     const catalog = validateToolSyncCatalog(builtInToolSyncCatalog)
 
-    expect(catalog.map((entry) => entry.id)).toEqual(["openspec-skills", "code-server", "codex", "claude-code", "fission-openspec", "qoder", "opencode"])
-    expect(catalog.filter((entry) => entry.requirement === "mandatory")).toHaveLength(2)
+    expect(catalog.map((entry) => entry.id)).toEqual(["code-server", "codex", "claude-code", "fission-openspec", "qoder", "opencode"])
+    expect(catalog.filter((entry) => entry.requirement === "mandatory")).toHaveLength(1)
     expect(catalog.map((entry) => entry.id)).not.toContain(["omni", "route"].join(""))
     expect(catalog.filter((entry) => entry.group === "optional-agent-cli")).toHaveLength(5)
   })
 
   it("loads pinned package versions from the internal catalog config", () => {
     expect(Object.fromEntries(builtInToolSyncCatalog.map((entry) => [entry.id, entry.target]))).toEqual({
-      "openspec-skills": "1.5.1",
       "code-server": "4.117.0",
       codex: "0.125.0",
       "claude-code": "2.1.119",
@@ -24,7 +23,7 @@ describe("tool sync catalog", () => {
   })
 
   it("always includes mandatory tools without user selection", () => {
-    expect(Object.keys(buildToolSyncPackageSet())).toEqual(["code-server", "skills"])
+    expect(Object.keys(buildToolSyncPackageSet())).toEqual(["code-server"])
   })
 
   it("includes selected optional agent CLIs with mandatory tools", () => {
@@ -37,7 +36,7 @@ describe("tool sync catalog", () => {
       toolId: "codex",
       toolGroup: "optional-agent-cli",
     })
-    expect(packages.skills.toolRequirement).toBe("mandatory")
+    expect(packages["code-server"].toolRequirement).toBe("mandatory")
   })
 
   it("includes Claude Code and Fission OpenSpec when selected", () => {
@@ -59,7 +58,7 @@ describe("tool sync catalog", () => {
   })
 
   it("allows enabled optional CLI sync with zero selections", () => {
-    expect(Object.keys(buildToolSyncPackageSet({ optionalAgentCliSyncEnabled: true }))).toEqual(["code-server", "skills"])
+    expect(Object.keys(buildToolSyncPackageSet({ optionalAgentCliSyncEnabled: true }))).toEqual(["code-server"])
   })
 
   it("rejects unknown optional CLI IDs", () => {
