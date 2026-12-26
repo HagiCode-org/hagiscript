@@ -9,7 +9,7 @@ const context = readRuntimeScriptContext()
 const currentRoot = path.join(context.componentRoot, "current")
 const dotnetPath = path.join(currentRoot, process.platform === "win32" ? "dotnet.exe" : "dotnet")
 const wrapperPath = path.join(context.binDir, process.platform === "win32" ? "dotnet.cmd" : "dotnet")
-const dotnetVersion = context.componentVersion ?? "10.0.5"
+const dotnetVersion = context.componentVersion ?? "11.0.1"
 
 await rm(currentRoot, { recursive: true, force: true })
 await ensureDirectory(currentRoot)

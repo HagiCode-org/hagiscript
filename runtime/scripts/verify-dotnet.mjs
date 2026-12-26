@@ -6,7 +6,7 @@ import { readRuntimeScriptContext } from "../lib/runtime-script-lib.mjs"
 
 const context = readRuntimeScriptContext()
 const currentRoot = path.join(context.componentRoot, "current")
-const version = context.componentVersion ?? "10.0.5"
+const version = context.componentVersion ?? "11.0.1"
 const verification = await verifyManagedDotnetRuntime({
   targetDirectory: currentRoot,
   version,
