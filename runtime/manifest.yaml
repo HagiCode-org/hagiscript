@@ -31,8 +31,8 @@ components:
 - name: "dotnet"
   type: "runtime"
   source: "desktop-embedded-dotnet"
-  version: "10.0.5"
-  channelVersion: "10.0"
+  version: "11.0.1"
+  channelVersion: "11.0"
 
 - name: "code-server"
   type: "bundled-runtime"
