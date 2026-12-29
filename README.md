@@ -69,8 +69,8 @@ The managed runtime layout separates immutable program files from mutable data:
 
 - `program/`: installed runtime payloads, wrappers, bundled executables
 - `runtime-data/`: mutable config, logs, PM2 state, managed npm packages
-- `server/`: installed released server versions
-- `server-data/`: server config, logs, PM2 runtime files, version state
+- server program root (`program/server/` by default): installed released server versions
+- server data root (`runtime-data/server/` by default): server config, logs, PM2 runtime files, version state
 
 By default, the packaged manifest installs into `~/.hagicode/runtime`, but you can override that with `--runtime-root`.
 
